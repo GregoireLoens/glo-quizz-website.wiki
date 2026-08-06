@@ -80,9 +80,20 @@ Trois axes, dont deux seulement se choisissent :
 - **`symbol`** — une icône du jeu maison (`trophee, vie, serie, minuteur, jouer, clavier`) à la place des initiales, ou `null`.
 - **`rank`** — **se gagne** : 1, 2 ou 3 posent l'anneau d'or, d'argent ou de bronze sur le disque, et la **couronne de laurier** de la même couleur autour. Ces trois couleurs sont volontairement absentes de la palette d'avatar : un anneau doré ne peut vouloir dire qu'une chose.
 
-Deux règles d'affichage, portées par le composant : les lauriers ne se dessinent qu'à partir de **44 px** — en dessous les feuilles se referment en bouillie — et se coupent (`wreath={false}`) là où la place manque ; l'anneau de médaille, lui, tient à toutes les tailles et porte seul le classement dans la nav (32 px), la ligne de classement (38 px) et la carte quiz (28 px). La pastille pleine (`solid`) est réservée au joueur connecté dans sa propre barre de navigation.
+**Les lauriers se dessinent à toutes les tailles** — arbitrage de glo, contre la règle du design system, qui les coupait sous 44 px. Voir [[Decisions]]. La pastille pleine (`solid`) reste réservée au joueur connecté dans sa propre barre de navigation.
 
-Un seul `wreath={false}` dans le site : le bandeau d'avatars de `PlayingView`, à 44 px pile, où les lauriers de deux voisins se chevaucheraient. Le `Podium` (84 · 68 · 62 px) les porte sur ses trois marches.
+La couronne déborde de **25 % du diamètre de chaque côté** : c'est la place que doivent réserver les conteneurs, et elle a été prise partout où l'avatar en porte une —
+
+| Surface | Taille | Place faite |
+| --- | --- | --- |
+| `NavBar` | 28 px (32 avant) | pilule montée à `h-12`, `pl-3` — la couronne ne devait pas croiser la bordure |
+| `QuizCard` | 28 px | pied de carte en `gap-4 pt-5` : la couronne passait sur le filet |
+| `LeaderboardRow` | 38 px | ligne en `gap-6 px-3 py-4` |
+| `PlayingView` | 44 px | bandeau en `gap-6` — 22 px entre deux avatars, sinon les couronnes se chevauchent |
+| `PlayerBubble` (salon) | 76 px | rien à faire : la bulle mesure déjà `size + 40` |
+| `Podium` | 84 · 68 · 62 px | rien à faire |
+
+`wreath={false}` existe toujours pour couper la couronne, mais plus aucun appel ne s'en sert.
 
 D'où vient le `rank` : du classement de la liste affichée (podium, fin de partie) ou, hors classement, du top 3 général de `leadersStore` — c'est ce qui met une couronne sur le meilleur joueur jusque dans un salon.
 

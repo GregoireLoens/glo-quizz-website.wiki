@@ -2,6 +2,14 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-06 — Les lauriers se voient partout, seuil du système écarté
+
+Le design system ne dessine la couronne de laurier qu'à partir de **44 px** : en dessous, les feuilles se referment en bouillie et l'anneau de médaille est censé porter seul le classement. **glo veut la couronne partout** — nav, carte quiz, ligne de classement comprises.
+
+**Décision :** le seuil disparaît du composant. La réserve du système a été dite avant de le faire (à 28 px, la couronne tient plus du halo doré que du dessin lisible) ; glo a tranché sur pièce.
+
+**Ce que ça coûte :** chaque conteneur doit réserver 25 % du diamètre de l'avatar tout autour. La pastille de la nav descend de 32 à 28 px pour que la couronne ne croise pas la bordure de sa pilule, le pied des cartes quiz et les lignes de classement s'aèrent, et le bandeau d'avatars de la partie passe à 24 px d'écart. Le détail est dans [[Client-front]].
+
 ## 2026-08-06 — Avatar : deux axes choisis, un gagné
 
 Le design system passe l'avatar en **marque du joueur** : une couleur choisie parmi six, un symbole facultatif à la place des initiales, et l'anneau or/argent/bronze du top 3 qui, lui, se gagne — avec, à partir de 44 px, la couronne de laurier de la même couleur (le fanion d'angle de la première version du système a été remplacé par les lauriers le jour même). Un seul composant sert désormais la nav, le salon, la partie, le classement, le podium et les cartes quiz.
