@@ -4,7 +4,7 @@ Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite 
 
 ## 2026-08-06 — Avatar : deux axes choisis, un gagné
 
-Le design system passe l'avatar en **marque du joueur** : une couleur choisie parmi six, un symbole facultatif à la place des initiales, et l'anneau or/argent/bronze du top 3 qui, lui, se gagne. Un seul composant sert désormais la nav, le salon, la partie, le classement, le podium et les cartes quiz.
+Le design system passe l'avatar en **marque du joueur** : une couleur choisie parmi six, un symbole facultatif à la place des initiales, et l'anneau or/argent/bronze du top 3 qui, lui, se gagne — avec, à partir de 44 px, la couronne de laurier de la même couleur (le fanion d'angle de la première version du système a été remplacé par les lauriers le jour même). Un seul composant sert désormais la nav, le salon, la partie, le classement, le podium et les cartes quiz.
 
 **Arbitrages de glo :**
 

@@ -78,9 +78,11 @@ Trois axes, dont deux seulement se choisissent :
 
 - **`color`** — six teintes de luminosité voisine (`citron, jade, lagon, violet, rose, abricot`), pour qu'aucune ne crie plus fort qu'une autre dans une liste de vingt.
 - **`symbol`** — une icône du jeu maison (`trophee, vie, serie, minuteur, jouer, clavier`) à la place des initiales, ou `null`.
-- **`rank`** — **se gagne** : 1, 2 ou 3 posent l'anneau d'or, d'argent ou de bronze, plus un fanion (couronne pour le premier, chiffre pour les deux autres). Ces trois couleurs sont volontairement absentes de la palette d'avatar : un anneau doré ne peut vouloir dire qu'une chose.
+- **`rank`** — **se gagne** : 1, 2 ou 3 posent l'anneau d'or, d'argent ou de bronze sur le disque, et la **couronne de laurier** de la même couleur autour. Ces trois couleurs sont volontairement absentes de la palette d'avatar : un anneau doré ne peut vouloir dire qu'une chose.
 
-Deux règles d'affichage, portées par le composant : le fanion ne sort qu'à partir de **44 px** (en dessous, la couronne n'est plus qu'une tache) et s'efface là où un rang est déjà écrit à côté (`chip={false}` dans `LeaderboardRow`, et sur les marches 2 et 3 du `Podium`) ; l'anneau, lui, reste à toutes les tailles. La pastille pleine (`solid`) est réservée au joueur connecté dans sa propre barre de navigation.
+Deux règles d'affichage, portées par le composant : les lauriers ne se dessinent qu'à partir de **44 px** — en dessous les feuilles se referment en bouillie — et se coupent (`wreath={false}`) là où la place manque ; l'anneau de médaille, lui, tient à toutes les tailles et porte seul le classement dans la nav (32 px), la ligne de classement (38 px) et la carte quiz (28 px). La pastille pleine (`solid`) est réservée au joueur connecté dans sa propre barre de navigation.
+
+Un seul `wreath={false}` dans le site : le bandeau d'avatars de `PlayingView`, à 44 px pile, où les lauriers de deux voisins se chevaucheraient. Le `Podium` (84 · 68 · 62 px) les porte sur ses trois marches.
 
 D'où vient le `rank` : du classement de la liste affichée (podium, fin de partie) ou, hors classement, du top 3 général de `leadersStore` — c'est ce qui met une couronne sur le meilleur joueur jusque dans un salon.
 
