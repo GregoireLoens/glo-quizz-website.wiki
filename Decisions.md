@@ -1,0 +1,71 @@
+# Décisions
+
+Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
+
+## 2026-08-06 — Catalogue en lecture seule, API comprise
+
+La création et l'édition de quiz disparaissent **du site et de l'API** : plus de page « Mes quizz », plus d'éditeur, et suppression de `POST/PUT/DELETE /api/quizzes`, `GET /quizzes/mine`, `GET /quizzes/{id}`.
+
+**Pourquoi :** glo alimente le contenu par les imports de corpus qu'il fournit lui-même ; l'éditeur en ligne ne servait plus et encombrait l'interface. La justification gardée en juillet pour conserver `POST` (« il sert à l'import ») était **fausse** — les deux importeurs écrivent en base par `INSERT` direct.
+
+**Effet recherché :** un compte connecté pouvait publier un quiz dans le catalogue public par simple appel curl, `GET /api/quizzes` listant tout le monde. Ce n'est plus possible.
+
+**Décision de forme prise dans la foulée, à confirmer :** la nav basse mobile tombe à trois entrées et « Multijoueur » reprend la place centrale surélevée laissée par « Créer ».
+
+## 2026-08-06 — Instructions du dépôt en `AGENTS.md`
+
+`CLAUDE.md` devient un simple `@AGENTS.md`. **Pourquoi :** format agnostique, lisible par n'importe quel agent de code, plus rien de propre à un outil. Toute consigne se modifie désormais dans `AGENTS.md`.
+
+## 2026-08-04 — Fusions et attribution du corpus maison
+
+Les quiz de moins d'une dizaine de questions sont **fusionnés** (Metroid dans « Nintendo : Mario, Kirby et Metroid » ; cinq séries dans « Shōnen modernes »). Les questions Pokémon maison sont **ajoutées au quiz « Pokemon » d'OpenQuizzDB** plutôt que de créer un doublon — d'où le mécanisme `MERGE_INTO`.
+
+**Effet de bord signalé et accepté :** ces questions maison s'affichent sous l'auteur OpenQuizzDB.
+
+Le plafond de 50 questions par quiz coupe désormais les questions les plus difficiles **en le disant** : plus de troncature silencieuse.
+
+## 2026-08-03 — Déploiement par Coolify
+
+Le reverse proxy monté à la main disparaît avec l'ancienne stack. Routage et en-têtes passent dans les « custom labels » de l'application Coolify, `deploy/Dockerfile` et `docker-compose.prod.yml` sont versionnés pour que Coolify puisse construire depuis GitHub. Voir [[Deploiement-et-exploitation]].
+
+## 2026-08-01 — Bascule sur `midi-quizz.glocorp.fr`
+
+Coupure nette depuis `gloens.fr`, sans redirection. Décision de glo.
+
+## 2026-07-28 — Le classement durable est l'Elo
+
+Le cumul de points est remplacé par un classement Elo (`server/app/elo.py`). Les points restent la mécanique interne d'une partie. Deux invariants posés en contrainte : **une partie à moins de 2 joueurs n'est jamais classée**, et **l'ordre d'arrivée dans le salon ne départage jamais l'Elo** (vrais ex æquo = nul). Voir [[Classement-Elo]].
+
+**Historique non rejoué :** un `backfill_elo()` écrit et testé a été retiré à la demande de glo — tout le monde repart de 1000. Les parties antérieures gardent scores et rangs, `elo_delta` à `NULL`.
+
+## 2026-07-28 — Points ≠ classement dans une partie
+
+Le rang se joue **d'abord au nombre de bonnes réponses** ; les points (bonus de vitesse) ne départagent que les ex æquo. **Pourquoi :** la rapidité ne doit jamais faire passer devant quelqu'un qui a réussi plus de questions.
+
+## 2026-07-28 — Demander la version avant chaque déploiement
+
+Avant de poser le tag, jamais après. Proposer un numéro, mais **c'est glo qui tranche**. Le tag matérialise l'accord : c'est pourquoi le workflow ne se déclenche que sur `v*`, et jamais sur un push `main`.
+
+## 2026-07-26 — Mode Survie
+
+Dernier debout, trois vies, questions aléatoires par lots inédits. Classement : survie, puis longévité, puis score. Voir [[Moteur-de-jeu]].
+
+## 2026-07-26 — Import complet du corpus OpenQuizzDB
+
+246 quiz, 7 379 questions, 14 catégories à l'époque, pilotés par manifeste. Sujet clos. Pistes jamais tranchées : OpenTDB (anglais, à traduire), Wikidata (CC0), packs rédigés.
+
+## 2026-07-22 — Rate limiting côté Cloudflare
+
+Plutôt qu'un middleware applicatif : la protection doit être en amont du serveur, et le plan gratuit suffit. Règle créée au dashboard, le token OAuth du MCP Cloudflare étant en lecture seule sur le WAF. **Ne jamais sortir du plan gratuit.**
+
+## 2026-07-21 — Un seul worker uvicorn, définitivement
+
+L'état des parties vit en mémoire. Pas de Redis, pas de scale horizontal : la cible est un VPS personnel. Contrainte assumée, pas subie. Voir [[Architecture]].
+
+## Fondations (v1, juillet 2026)
+
+- **Auth no-KYC** : pseudo + code `XXXX-XXXX` généré serveur, montré **une seule fois**, stocké en bcrypt. Pas d'email, donc aucune récupération possible — c'est le prix assumé de l'absence de compte à créer.
+- **Anti-triche serveur** : `correct_index` ne quitte jamais le serveur avant `reveal`, le chronométrage fait foi côté serveur, toute validation hôte est revérifiée.
+- **`front/` est la référence design et ne se modifie pas.**
+- **Tout en Docker**, rien sur la machine hôte.
+- **FastAPI plutôt que Node**, choix de glo malgré la recommandation initiale.
