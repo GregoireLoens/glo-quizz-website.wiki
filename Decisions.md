@@ -2,6 +2,17 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-06 — Avatar : deux axes choisis, un gagné
+
+Le design system passe l'avatar en **marque du joueur** : une couleur choisie parmi six, un symbole facultatif à la place des initiales, et l'anneau or/argent/bronze du top 3 qui, lui, se gagne. Un seul composant sert désormais la nav, le salon, la partie, le classement, le podium et les cartes quiz.
+
+**Arbitrages de glo :**
+
+- **Le choix se fait à l'inscription** (étape entre le pseudo et le code unique), puis se modifie par un panneau « Mon avatar » dans le menu de la nav. Pas de page de profil dédiée : rien d'autre n'aurait de quoi la remplir, et c'est une route de moins à couvrir côté méta et sitemap.
+- **La couleur par défaut est dérivée du pseudo** (hachage déterministe), pour les nouveaux comptes comme pour tous les comptes existants, repassés par la migration. Un salon est varié et lisible sans que personne n'ait eu à régler quoi que ce soit ; tout mettre en citron aurait rendu le choix plus visible mais les salons monochromes.
+
+**Effet de bord accepté :** l'avatar est lu en base à la connexion WebSocket ; en changer pendant une partie ne se voit qu'à la socket suivante.
+
 ## 2026-08-06 — Catalogue en lecture seule, API comprise
 
 La création et l'édition de quiz disparaissent **du site et de l'API** : plus de page « Mes quizz », plus d'éditeur, et suppression de `POST/PUT/DELETE /api/quizzes`, `GET /quizzes/mine`, `GET /quizzes/{id}`.

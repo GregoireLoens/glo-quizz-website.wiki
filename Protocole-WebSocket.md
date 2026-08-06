@@ -46,6 +46,8 @@ Côté client (`lib/ws.ts`), la reconnexion automatique est en backoff exponenti
 | `lobby_reset` | « Rejouer » | `players[]`, `settings`, `hostId` |
 | `error` | refus ou incident | `code`, `message` (français, affichable tel quel) |
 
+Un joueur (`players[]`) porte `id`, `username`, `avatarColor`, `avatarSymbol`, `ready`, `connected`, `score`, `correctCount`, `lives`, `answered` ; une ligne de `ranking[]` porte `rank`, `playerId`, `username`, `avatarColor`, `avatarSymbol`, `score`, `correctCount`, `lives`, plus `eloBefore`/`eloDelta` sur le classement final. L'avatar est **relu en base à chaque (re)connexion** (`handle_join`) : un changement pendant une partie en cours ne se voit qu'à la socket suivante.
+
 **`correctIndex` n'apparaît que dans `reveal`.** C'est l'invariant anti-triche : ni `question`, ni le snapshot `joined`, ni aucun payload REST ne le portent avant.
 
 De même, `player_answered` ne dit **que** qui a répondu — la réponse elle-même reste serveur jusqu'au reveal.

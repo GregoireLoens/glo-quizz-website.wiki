@@ -11,6 +11,8 @@ SQLite, cinq tables, schéma dans `server/app/schema.sql`, exécuté à chaque d
 | `code_hash` | bcrypt du code utilisateur — **le code en clair n'existe qu'une fois**, dans la réponse du register |
 | `elo` | rating courant, défaut 1000 (doit rester aligné sur `config.ELO_START`) |
 | `elo_games` | nombre de parties **classées** jouées — pilote le facteur K |
+| `avatar_color` | couleur d'avatar, parmi les six de `avatar.COLORS` ; jamais `NULL` — attribuée à l'inscription par `avatar.default_color(username)` |
+| `avatar_symbol` | symbole affiché à la place des initiales, parmi `avatar.SYMBOLS`, ou `NULL` |
 
 ### `quizzes`
 `owner_id` → `users`. Le propriétaire est ce qui rend la provenance lisible : les quiz du corpus libre appartiennent au compte « OpenQuizzDB », le contenu maison au compte « Midi Quizz » (voir [[Corpus-de-questions]]). `play_count` s'incrémente en fin de partie, uniquement pour les parties jouées sur un vrai quiz (pas les modes Aléatoire/Survie).
@@ -38,6 +40,8 @@ if "elo" not in _columns(conn, "users"):
     conn.execute(f"ALTER TABLE users ADD COLUMN elo INTEGER NOT NULL DEFAULT {config.ELO_START}")
     conn.execute("ALTER TABLE users ADD COLUMN elo_games INTEGER NOT NULL DEFAULT 0")
 ```
+
+La migration de l'avatar (06/08/2026) va un cran plus loin que l'`ALTER TABLE` : elle **repasse sur les comptes existants** pour leur poser la couleur dérivée de leur pseudo, sans quoi toute la base serait restée sur le défaut `citron` et les salons monochromes.
 
 C'est le **seul** mécanisme de migration du projet : pas d'Alembic, pas de fichiers numérotés. Ajouter la colonne dans `schema.sql` **et** dans `_migrate()` — le premier sert aux bases neuves, le second aux bases existantes.
 

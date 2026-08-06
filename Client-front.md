@@ -56,7 +56,8 @@ Singleton `gameSocket`. Reconnexion automatique en backoff 500 ms → 5 s, sauf 
 | `--color-cream-soft` | `#d6d1c1` | texte secondaire |
 | `--color-muted` · `-soft` · `-deep` | `#a29c8b` · `#948e7f` · `#7e7868` | trois gris mesurés — `muted-deep` (3,6:1) est réservé aux placeholders et au chrome, **jamais à une information** |
 | `--color-citron` · `--color-violet` · `--color-coral` | `#c9f45e` · `#aa9cff` · `#ff5f41` | les trois accents |
-| `--color-gold` · `silver` · `bronze` | | podium |
+| `--color-gold` · `silver` · `bronze` | | podium et anneaux de rang |
+| `--color-av-*` | citron, jade, lagon, violet, rose, abricot | palette d'avatar, choisie par le joueur — **ni or, ni argent, ni bronze** |
 
 Typo : **Fredoka** pour les titres (`font-display`), **Inter** pour l'UI (`font-sans`), auto-hébergées via `@fontsource` — ce qui a permis d'activer une CSP stricte. Huit marches de taille (`--text-xs` … `--text-4xl`), quatre rayons (`--radius-sm` … `--radius-xl`).
 
@@ -67,7 +68,32 @@ Règles de forme :
 
 ## Composants
 
-`AnswerCard`, `Avatar`, `BottomNav`, `Button`, `Card`, `Chip`, `EloDelta`, `Field`, `GlowBackdrop`, `Icon`, `KeyHint`, `LeaderboardRow`, `NavBar`, `PlayerBubble`, `Podium`, `ProgressBar`, `QuizCard`, `SegmentedControl`, `SettingRow`, `SurvivalBadge`, `Timer`.
+`AnswerCard`, `Avatar`, `AvatarPicker`, `BottomNav`, `Button`, `Card`, `Chip`, `EloDelta`, `Field`, `GlowBackdrop`, `Icon`, `KeyHint`, `LeaderboardRow`, `NavBar`, `PlayerBubble`, `Podium`, `ProgressBar`, `QuizCard`, `SegmentedControl`, `SettingRow`, `SurvivalBadge`, `Timer`.
+
+## Avatar — la marque du joueur
+
+Depuis le 06/08/2026, `Avatar` est la **source unique** de la marque d'un joueur : nav, salon, partie, ligne de classement, podium et carte quiz montaient jusque-là chacun leur propre pastille d'initiales, avec sa propre couleur tirée d'un hachage du pseudo.
+
+Trois axes, dont deux seulement se choisissent :
+
+- **`color`** — six teintes de luminosité voisine (`citron, jade, lagon, violet, rose, abricot`), pour qu'aucune ne crie plus fort qu'une autre dans une liste de vingt.
+- **`symbol`** — une icône du jeu maison (`trophee, vie, serie, minuteur, jouer, clavier`) à la place des initiales, ou `null`.
+- **`rank`** — **se gagne** : 1, 2 ou 3 posent l'anneau d'or, d'argent ou de bronze, plus un fanion (couronne pour le premier, chiffre pour les deux autres). Ces trois couleurs sont volontairement absentes de la palette d'avatar : un anneau doré ne peut vouloir dire qu'une chose.
+
+Deux règles d'affichage, portées par le composant : le fanion ne sort qu'à partir de **44 px** (en dessous, la couronne n'est plus qu'une tache) et s'efface là où un rang est déjà écrit à côté (`chip={false}` dans `LeaderboardRow`, et sur les marches 2 et 3 du `Podium`) ; l'anneau, lui, reste à toutes les tailles. La pastille pleine (`solid`) est réservée au joueur connecté dans sa propre barre de navigation.
+
+D'où vient le `rank` : du classement de la liste affichée (podium, fin de partie) ou, hors classement, du top 3 général de `leadersStore` — c'est ce qui met une couronne sur le meilleur joueur jusque dans un salon.
+
+> **Les tokens `--color-av-*` vivent dans un bloc `@theme static` à part.** Ils ne sont jamais employés par une classe utilitaire — la couleur d'un joueur se lit à l'exécution, en `var()` dans un style inline — et Tailwind v4 n'émet que les variables de `@theme` qu'il voit utilisées. Sans `static`, elles disparaissent de la feuille compilée et **tous les avatars sortent transparents** (constaté à l'implémentation).
+
+### Où le joueur choisit
+
+`AvatarPicker` (couleur + symbole + aperçu) est monté à deux endroits, et deux seulement :
+
+1. **Étape 2 de l'inscription** (`/register`), après le pseudo et **avant** l'affichage du code unique. Le compte est créé dès l'étape 1 — un « pseudo déjà pris » ne doit jamais tomber après un choix de couleur — et l'étape se saute (« Plus tard »).
+2. **Panneau « Mon avatar »** du menu de profil de la `NavBar`, à tout moment.
+
+Les deux enregistrent par `POST /api/auth/avatar` et rafraîchissent `authStore.setUser`. `App.tsx` resynchronise aussi le profil persisté depuis `/api/auth/me` au chargement : une session localStorage d'avant l'avatar récupère ainsi sa couleur.
 
 ## Mobile
 

@@ -20,6 +20,9 @@ Les codes (utilisateur 8 caractères, partie 6) utilisent l'alphabet sans ambigu
 | `POST` | `/api/auth/register` | Corps `{username}` (3–20 caractères, `[\w-]`). Renvoie `{token, user, code}` — **seule et unique apparition du code**. `409 username_taken` si le pseudo est pris. |
 | `POST` | `/api/auth/login` | Corps `{username, code}`. `401 invalid_credentials` si l'un des deux ne correspond pas — jamais de message distinguant les deux cas. |
 | `GET` | `/api/auth/me` | Renvoie l'utilisateur du token. |
+| `POST` | `/api/auth/avatar` | Corps `{color, symbol}` — marque du joueur. `color` dans les six couleurs de `avatar.COLORS`, `symbol` dans `avatar.SYMBOLS` ou `null` (= initiales) ; toute autre valeur est refusée en `422`. Renvoie l'utilisateur à jour. |
+
+Un utilisateur est toujours servi sous la forme `{id, username, avatarColor, avatarSymbol}` — register, login et `/me` compris. `avatarColor` est attribuée d'office à l'inscription, **dérivée du pseudo** (`avatar.default_color`, hachage déterministe) ; `avatarSymbol` vaut `null` tant que le joueur n'en choisit pas. Voir [[Client-front]] pour l'affichage.
 
 ## `quizzes` — `server/app/routers/quizzes.py`
 
@@ -30,7 +33,7 @@ Les codes (utilisateur 8 caractères, partie 6) utilisent l'alphabet sans ambigu
 | `GET` | `/api/categories` | Les 15 catégories de `config.CATEGORIES`, dans l'ordre d'affichage. |
 | `GET` | `/api/quizzes` | Catalogue public. Paramètres : `category`, `search` (LIKE échappé — `%` et `_` neutralisés), `sort` (`popular` par défaut, ou `recent`), `limit` (1–50, défaut 12). |
 
-Ce que renvoie un résumé de quiz : `id`, `title`, `emoji`, `category`, `questionCount`, `playCount`, `author {id, username}`. **Jamais les questions, jamais `correctIndex`.**
+Ce que renvoie un résumé de quiz : `id`, `title`, `emoji`, `category`, `questionCount`, `playCount`, `author {id, username, avatarColor, avatarSymbol}`. **Jamais les questions, jamais `correctIndex`.**
 
 ## `leaderboard` — `server/app/routers/leaderboard.py`
 
@@ -40,6 +43,8 @@ Deux requêtes distinctes, et c'est volontaire :
 
 - **`all`** — le rating Elo courant fait foi : tri sur `users.elo`, seuls les comptes ayant au moins une partie classée apparaissent.
 - **`week` / `month`** — un rating instantané n'aurait aucun sens sur une fenêtre ; on classe donc sur la **progression** `SUM(gp.elo_delta)` des parties terminées de la période. Le `WHERE gp.elo_delta IS NOT NULL` écarte d'office les parties solo, non classées.
+
+Chaque entrée porte `rank`, `userId`, `username`, `avatarColor`, `avatarSymbol`, `elo`, `eloDelta`, `gamesPlayed`.
 
 La réponse porte `entries` (tronquée à `limit`) et `me` : la ligne du demandeur **avec son vrai rang**, calculée avant troncature, `null` s'il n'est pas connecté ou n'a jamais joué de partie classée.
 
