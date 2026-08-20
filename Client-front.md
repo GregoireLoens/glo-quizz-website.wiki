@@ -198,6 +198,18 @@ donc un libellé ne peut pas diverger d'un écran à l'autre.
   bandeau corail dit ce qui se passe, et les **raccourcis clavier de sélection sont coupés** avec
   leurs badges — ils contourneraient l'effet, et les annoncer promettrait ce qui ne marche pas.
 - **Bandeau du dernier joker joué** — sans lui, un écran qui se mélange tout seul passe pour un bug.
+- **Les refus de joker s'affichent** (20/08/2026). `errorMsg` n'était rendu que dans `LobbyView` : un
+  joker refusé en pleine partie ne disait **rien**, le clic restait sans effet et le joker paraissait
+  cassé. Le bandeau précise que le joker n'a pas été dépensé, ce qui est le point important.
+- **Un seul adversaire visable = un seul clic** (20/08/2026). Ouvrir le sélecteur coûtait les deux ou
+  trois secondes qui suffisent à ce que la cible réponde — auquel cas elle sort de la liste et le
+  joker devient injouable. C'est ce qui a fait conclure sur le terrain que « le brouillage ne
+  brouille pas » : il fonctionnait, mais la fenêtre de tir se refermait avant le second clic.
+
+> **Le brouillage a une fenêtre de tir courte par construction** : il se refuse sur qui a déjà validé,
+> et en duel l'adversaire répond en quelques secondes. À plus de deux joueurs le sélecteur reste
+> nécessaire, donc la contrainte demeure. La rallonger (autoriser le brouillage après la réponse, avec
+> un effet moindre) changerait l'équilibre du jeu : à arbitrer avant de le faire.
 
 `/jokers` est une page **publique et indexable** : c'est du contenu de jeu, pas du compte. Elle
 s'ouvre dans un onglet à part (`target="_blank"`, `rel="noopener noreferrer"`) depuis le salon, pour

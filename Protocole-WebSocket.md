@@ -55,7 +55,7 @@ Un joueur (`players[]`) porte `id`, `username`, `avatarColor`, `avatarSymbol`, `
 
 **Le moitié-moitié ne l'affaiblit pas** : `joker_hidden` nomme **deux mauvaises** réponses, tirées au sort par le serveur parmi les trois fausses. Savoir que deux réponses sont fausses ne dit pas laquelle est juste — il en reste deux. Le tirage se fait serveur, le client n'a jamais de quoi le refaire.
 
-`reveal` porte en plus `doubled` par joueur : sans lui, un joueur qui perd une bonne réponse sur un pari raté serait incompréhensible pour les autres.
+`reveal` porte en plus, par joueur, `doubled` (le pari était engagé) et `livesLost` (vies réellement retirées, 0 hors Survie). Sans `doubled`, un joueur qui perd une bonne réponse sur un pari raté serait incompréhensible pour les autres. `livesLost` a été ajouté le 20/08/2026 après un bug de terrain : **le client écrivait « −1 vie » en dur**, si bien qu'un pari perdu à deux vies s'affichait comme un simple faux et paraissait sans effet. Le coût d'un pari est une règle de jeu : elle est arbitrée serveur, le client se contente de l'afficher.
 
 Le `ranking[]` de `reveal` est envoyé depuis la mise en service ; il n'était affiché nulle part jusqu'au 20/08/2026, où il est devenu le classement entre deux questions (voir [[Client-front]]). Aucune évolution de protocole n'a été nécessaire — c'était un manque d'affichage.
 
