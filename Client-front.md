@@ -180,36 +180,39 @@ toujours une place, jamais une personne.
 risque et jeton de couleur. La barre de jeu, l'infobulle et la page de règles lisent tous ce tableau,
 donc un libellé ne peut pas diverger d'un écran à l'autre.
 
-- **`JokerBar`** — trois pilules de 44 px de haut. Un joker dépensé reste affiché, éteint : savoir ce
-  qu'on a déjà brûlé fait partie de la lecture de la partie. Le brouillage ouvre un sélecteur de
-  cible qui ne propose que des joueurs que le serveur acceptera (connectés, sans réponse validée,
-  vivants en Survie). Sous `sm`, les libellés passent au format court (`short`) pour que les trois
-  boutons tiennent sur une ligne à 390 px — mesuré à 90 + 95 + 103 px.
+- **`JokerBar`** — quatre pilules de 44 px de haut. Un joker dépensé reste affiché, éteint : savoir ce
+  qu'on a déjà brûlé fait partie de la lecture de la partie. Sous `sm`, les libellés passent au format
+  court (`short`) pour que les **quatre** boutons tiennent sur une seule ligne à 390 px —
+  mesuré à 79 + 85 + 61 + 74 px, écarts compris. Sur deux lignes, le dernier joker tombait pile
+  sous la nav basse au premier affichage. **Avec un seul adversaire visable, le sélecteur de cible
+  ne s'ouvre pas** : un clic suffit.
+- **`locked` est distinct de `disabled`.** Une réponse validée coupe le moitié-moitié et le pari, qui
+  ne changeraient plus rien — mais **pas le braquage**, qui se résout au décompte. L'interface les
+  coupait tous les trois, en contradiction avec la règle serveur.
 - **`Tooltip`** — absent du design system, il en reprend les fondations (surface `ink`, filet `line`,
   aucune ombre). **Piloté par un état React, pas par `group-hover`** : deux utilitaires de `display`
   qui s'opposent se départagent à l'ordre du CSS généré, ce qui avait déjà fait apparaître les deux
-  logos de la nav en même temps. Un état explicite ne dépend de rien, couvre le focus clavier, et se
-  teste. L'infobulle ne porte jamais une information indispensable — le survol n'existe pas au
-  tactile, le détail vit sur `/jokers`.
+  logos de la nav en même temps. L'infobulle ne porte jamais une information indispensable — le survol
+  n'existe pas au tactile, le détail vit sur `/jokers`.
 - **Réponses écartées** — la carte reste en place, vidée (« — écartée — »), plutôt que retirée : un
   trou dans la grille déplacerait les autres réponses en pleine lecture.
-- **Brouillage subi** — l'ordre d'affichage est permuté et mémorisé pour la durée de l'effet (le
-  re-mélanger à chaque rendu rendrait les cartes incliquables), les lettres deviennent `?`, un
-  bandeau corail dit ce qui se passe, et les **raccourcis clavier de sélection sont coupés** avec
-  leurs badges — ils contourneraient l'effet, et les annoncer promettrait ce qui ne marche pas.
-- **Bandeau du dernier joker joué** — sans lui, un écran qui se mélange tout seul passe pour un bug.
+- **Bandeau du dernier joker joué**, et **annonce du braquage au reveal** des deux côtés : sans un mot
+  à l'écran, une bonne réponse qui change de camp au décompte serait incompréhensible.
 - **Les refus de joker s'affichent** (20/08/2026). `errorMsg` n'était rendu que dans `LobbyView` : un
   joker refusé en pleine partie ne disait **rien**, le clic restait sans effet et le joker paraissait
-  cassé. Le bandeau précise que le joker n'a pas été dépensé, ce qui est le point important.
-- **Un seul adversaire visable = un seul clic** (20/08/2026). Ouvrir le sélecteur coûtait les deux ou
-  trois secondes qui suffisent à ce que la cible réponde — auquel cas elle sort de la liste et le
-  joker devient injouable. C'est ce qui a fait conclure sur le terrain que « le brouillage ne
-  brouille pas » : il fonctionnait, mais la fenêtre de tir se refermait avant le second clic.
+  cassé. Le bandeau précise que le joker n'a pas été dépensé.
 
-> **Le brouillage a une fenêtre de tir courte par construction** : il se refuse sur qui a déjà validé,
-> et en duel l'adversaire répond en quelques secondes. À plus de deux joueurs le sélecteur reste
-> nécessaire, donc la contrainte demeure. La rallonger (autoriser le brouillage après la réponse, avec
-> un effet moindre) changerait l'équilibre du jeu : à arbitrer avant de le faire.
+- **Le bouclier ne s'affiche pas comme les autres.** Rien ne part à la table quand il est joué ;
+  son porteur seul reçoit son `joker_used` et sa liste de joueurs à jour. Côté rendu, `shieldActive`
+  allume l'anneau « engagé » sur son bouton, et le reveal l'annonce des deux côtés : « Bouclier tenu
+  — tu encaisses le braquage de X » chez le porteur, « Braquage bloqué — X avait posé son bouclier,
+  et tu y laisses ton joker » chez l'assaillant. `--color-silver` lui sert de ton : métallique,
+  défensif, et déjà un jeton du système.
+
+> **Le brouillage a été remplacé par le braquage le 20/08/2026.** Il agissait sur l'écran de la cible,
+> donc il fallait le poser avant qu'elle réponde — en duel, injouable. Tout son appareillage client a
+> disparu avec lui : mélange mémorisé de l'ordre des réponses, lettres masquées, bandeau, minuteur
+> d'expiration et neutralisation des raccourcis clavier. `PlayingView` y a perdu deux hooks.
 
 `/jokers` est une page **publique et indexable** : c'est du contenu de jeu, pas du compte. Elle
 s'ouvre dans un onglet à part (`target="_blank"`, `rel="noopener noreferrer"`) depuis le salon, pour

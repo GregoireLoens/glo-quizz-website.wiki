@@ -2,6 +2,43 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-20 — Un quatrième joker : le bouclier, et il est secret
+
+Demande de glo : « le tour où on l'active, les jokers joués sur nous s'annulent, mais la personne qui
+l'a joué le perd quand même ; usage unique ».
+
+**Le bouclier est la seule exception à « tout le monde voit qui dépense quoi »**, règle posée le
+20/08 avec les jokers. La raison est dans la demande elle-même : « il le perd quand même » ne peut
+arriver que si l'assaillant **ne savait pas**. Annoncé, le bouclier ne serait qu'un panneau « ne
+m'attaquez pas » — l'attaque ne partirait pas et personne n'y perdrait rien. Il reste donc tu jusqu'au
+décompte, où `broadcast_players()` resynchronise la table.
+
+Corollaire découvert en vérifiant : ne rien diffuser du tout privait aussi **le porteur** de
+l'information, qui voyait son bouclier encore en main et pouvait le rejouer. Il reçoit donc son
+`joker_used` **et** une liste de joueurs à jour, en privé.
+
+Posé pour rien, le bouclier est perdu — c'est un pari sur le moment où l'on va être visé, pas une
+défense gratuite. Détail dans [[Moteur-de-jeu]].
+
+## 2026-08-20 — Le brouillage est remplacé par le braquage
+
+Après une vraie partie, glo : « je n'aime pas la fonctionnalité brouillage ». Trois remplaçants ont
+été proposés (Duel symétrique, Braquage, Double ou rien imposé) ; **le braquage est retenu**.
+
+**Ce qui n'allait pas** — et c'était un défaut de conception, pas de réglage : le brouillage agissait
+sur **l'interface** de la cible, pas sur le score. D'où trois faiblesses en cascade. Il fallait le
+poser avant que la cible réponde, soit une fenêtre de quelques secondes en duel. Il ne laissait aucune
+trace dans les résultats. Et il produisait de la gêne plutôt que de la tactique.
+
+**Le braquage :** tu désignes un adversaire ; au décompte, s'il a trouvé et pas toi, sa bonne réponse
+change de camp. S'il s'est trompé, ou si tu avais trouvé aussi, le joker est perdu. C'est un pari à
+l'envers — on parie que l'autre sait et que soi non.
+
+**La règle de conception qui en sort, et qui vaut pour tout joker d'agression futur :** il doit se
+résoudre **au décompte**, jamais à l'instant où il est joué. C'est ce qui le rend jouable à n'importe
+quel moment de la question, y compris après avoir validé sa propre réponse et sur quelqu'un qui a déjà
+répondu. Détail dans [[Moteur-de-jeu]].
+
 ## 2026-08-20 — On reste sur SQLite, pas de PostgreSQL
 
 Question posée par glo en prévision de la croissance du site : passer sur un conteneur PostgreSQL

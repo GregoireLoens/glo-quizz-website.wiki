@@ -16,7 +16,7 @@ Point d'entrée unique : **`/ws/game/{code}`** (`server/app/game/ws.py`). Les ty
 
 Une nouvelle socket du même utilisateur **remplace** l'ancienne : l'ancienne est fermée avec le code **4000**, que le client ignore volontairement (il ne tente pas de se reconnecter — c'est un autre onglet qui a pris la main).
 
-À chaque (re)connexion, le serveur renvoie un `joined` complet : phase, joueurs, réglages, question courante avec son `elapsed`, réponse déjà donnée, classement final le cas échéant, et `jokerState` — les réponses écartées par un moitié-moitié, le pari en cours, les secondes de brouillage restantes. **Un F5 en pleine partie reprend donc exactement où on en était**, timer resynchronisé et joker payé non perdu.
+À chaque (re)connexion, le serveur renvoie un `joined` complet : phase, joueurs, réglages, question courante avec son `elapsed`, réponse déjà donnée, classement final le cas échéant, et `jokerState` — les réponses écartées par un moitié-moitié, le pari en cours, le braquage armé et sur qui, le bouclier posé. **Un F5 en pleine partie reprend donc exactement où on en était**, timer resynchronisé et joker payé non perdu.
 
 Côté client (`lib/ws.ts`), la reconnexion automatique est en backoff exponentiel 500 ms → 5 s. Les codes 4001, 4003, 4004 et 4005 sont **fatals** : pas de nouvelle tentative, le store passe en `ended` avec la raison.
 
@@ -38,24 +38,33 @@ Côté client (`lib/ws.ts`), la reconnexion automatique est en backoff exponenti
 | `joined` | à chaque (re)connexion | `you {id}`, `state` (snapshot complet) |
 | `players` | arrivée, départ, prêt, réponse | `players[]`, `hostId` |
 | `settings_updated` | l'hôte change un réglage | `settings` complet |
-| `question` | début de question | `index`, `total`, `text`, `answers[4]`, `theme`, `duration` |
+| `question` | début de question | `index`, `total`, `text`, `answers[4]`, `theme`, `duration` — **personnalisé** |
 | `answer_ack` | réponse enregistrée (au seul répondant) | `questionIndex` |
 | `player_answered` | quelqu'un a répondu | `playerId` — **pas** la réponse |
 | `reveal` | fin de question | `correctIndex`, `results[]` (avec `doubled`), `ranking[]` |
 | `game_over` | fin de partie | `durationSec`, `questionsPlayed`, `ranking[]` avec Elo |
 | `lobby_reset` | « Rejouer » | `players[]`, `settings`, `hostId` |
 | `joker_hidden` | **privé** — moitié-moitié joué | `questionIndex`, `hidden[2]` |
-| `joker_scrambled` | **privé** — reçu par la cible d'un brouillage | `questionIndex`, `seconds`, `fromId` |
-| `joker_used` | diffusé — un joker vient d'être joué | `playerId`, `kind`, `targetId` (null hors brouillage) |
+| `joker_used` | diffusé — un joker vient d'être joué. **Privé pour le bouclier** | `playerId`, `kind`, `targetId` (null hors braquage) |
 | `error` | refus ou incident | `code`, `message` (français, affichable tel quel) |
 
 Un joueur (`players[]`) porte `id`, `username`, `avatarColor`, `avatarSymbol`, `ready`, `connected`, `score`, `correctCount`, `lives`, `answered`, `jokers[]` (ceux qui lui restent — **publics**, savoir ce qu'il reste aux autres fait partie de la stratégie) ; une ligne de `ranking[]` porte `rank`, `playerId`, `username`, `avatarColor`, `avatarSymbol`, `score`, `correctCount`, `lives`, plus `eloBefore`/`eloDelta` sur le classement final. L'avatar est **relu en base à chaque (re)connexion** (`handle_join`) : un changement pendant une partie en cours ne se voit qu'à la socket suivante.
+
+## Les index de réponse sont propres à chaque joueur (20/08/2026)
+
+**Chaque joueur reçoit les quatre propositions dans un ordre qui lui est propre.** Deux personnes côte à côte ne peuvent plus se souffler « c'est la C ». Conséquences, à connaître avant de toucher à quoi que ce soit ici :
+
+- `question` et `reveal` ne sont plus diffusés tels quels : ils sont **construits par destinataire** (`broadcast_personal`, `_personalise_reveal`). Le texte et les propositions sont identiques, l'ordre non.
+- L'`answerIndex` envoyé par le client désigne **sa** grille. Le serveur le retraduit en index canonique (`_order_for`) avant toute comparaison — c'est la seule vérité pour le score.
+- `correctIndex` du `reveal` est déjà retraduit dans la grille du destinataire, ainsi que **sa** réponse dans `results[]`. Les réponses des autres joueurs y restent en index canonique : le client ne les affiche pas, et elles n'apprennent rien de plus que le `correct` déjà présent.
+- Le moitié-moitié renvoie des positions de la grille du joueur, pas des index canoniques.
+- **L'ordre est mémorisé par (joueur, question)** et rejoué à la reconnexion : sans ça, une réponse déjà donnée se rattacherait à la mauvaise proposition après un F5.
 
 **`correctIndex` n'apparaît que dans `reveal`.** C'est l'invariant anti-triche : ni `question`, ni le snapshot `joined`, ni aucun payload REST ne le portent avant.
 
 **Le moitié-moitié ne l'affaiblit pas** : `joker_hidden` nomme **deux mauvaises** réponses, tirées au sort par le serveur parmi les trois fausses. Savoir que deux réponses sont fausses ne dit pas laquelle est juste — il en reste deux. Le tirage se fait serveur, le client n'a jamais de quoi le refaire.
 
-`reveal` porte en plus, par joueur, `doubled` (le pari était engagé) et `livesLost` (vies réellement retirées, 0 hors Survie). Sans `doubled`, un joueur qui perd une bonne réponse sur un pari raté serait incompréhensible pour les autres. `livesLost` a été ajouté le 20/08/2026 après un bug de terrain : **le client écrivait « −1 vie » en dur**, si bien qu'un pari perdu à deux vies s'affichait comme un simple faux et paraissait sans effet. Le coût d'un pari est une règle de jeu : elle est arbitrée serveur, le client se contente de l'afficher.
+`reveal` porte aussi, par joueur, `shielded` et `stealBlocked` — c'est là, et pas avant, que le bouclier se découvre. Et toujours par joueur, `stoleFrom` et `stolenBy` — le braquage se résolvant au décompte, une bonne réponse qui change de camp serait sans cela parfaitement incompréhensible à l'écran. Et par joueur toujours, `doubled` (le pari était engagé) et `livesLost` (vies réellement retirées, 0 hors Survie). Sans `doubled`, un joueur qui perd une bonne réponse sur un pari raté serait incompréhensible pour les autres. `livesLost` a été ajouté le 20/08/2026 après un bug de terrain : **le client écrivait « −1 vie » en dur**, si bien qu'un pari perdu à deux vies s'affichait comme un simple faux et paraissait sans effet. Le coût d'un pari est une règle de jeu : elle est arbitrée serveur, le client se contente de l'afficher.
 
 Le `ranking[]` de `reveal` est envoyé depuis la mise en service ; il n'était affiché nulle part jusqu'au 20/08/2026, où il est devenu le classement entre deux questions (voir [[Client-front]]). Aucune évolution de protocole n'a été nécessaire — c'était un manque d'affichage.
 
@@ -70,7 +79,7 @@ De même, `player_answered` ne dit **que** qui a répondu — la réponse elle-m
 | `update_settings` | **hôte** | `questionCount`, `timePerQuestion`, `quizId`, `randomMix`, `survival`, `categories`, `jokers` |
 | `start` | **hôte** | lance la partie |
 | `answer` | tous | `questionIndex` + `answerIndex` (0–3) |
-| `joker` | tous | `kind` (`fifty` \| `double` \| `scramble`) + `targetId` pour le brouillage |
+| `joker` | tous | `kind` (`fifty` \| `double` \| `steal` \| `shield`) + `targetId` pour le braquage |
 | `play_again` | **hôte** | repasse le salon en lobby, nouvelle ligne `games` |
 | `leave` | tous | fermeture 4002 |
 

@@ -52,9 +52,20 @@ Réponse instantanée : 1000 points. Réponse au buzzer : le plancher, 250 (`con
 
 > **Les points ne classent pas.** Voir [[Classement-Elo]] : le rang se joue d'abord au nombre de bonnes réponses ; la vitesse ne départage que les ex æquo.
 
+## Ordre des réponses propre à chaque joueur (20/08/2026)
+
+Les quatre propositions sont envoyées à chacun dans un ordre tiré au sort et **mémorisé** pour la
+durée de la question. Deux joueurs dans la même pièce ne peuvent plus s'échanger « c'est la C », et
+aucune position ne devient un tell. Le mélange est fait serveur, l'index reçu du client est retraduit
+avant d'être comparé à `correct_index` — voir [[Protocole-WebSocket]].
+
+À ne pas confondre avec le mélange **déterministe** de `import_quiz_maison`, qui fixe une fois pour
+toutes l'ordre stocké en base ; celui-ci s'applique par-dessus, à l'affichage, et change à chaque
+partie.
+
 ## Les jokers (20/08/2026)
 
-Trois jokers par joueur et par partie, **un de chaque**, remis à neuf à chaque manche
+Quatre jokers par joueur et par partie, **un de chaque**, remis à neuf à chaque manche
 (`PlayerState.reset_for_game`). Pas de capital durable : le stock reste symétrique, ce qui
 permet à une partie avec jokers d'être **classée** comme les autres. L'hôte peut couper le
 système (réglage `jokers`), mais pas le doser.
@@ -63,9 +74,10 @@ système (réglage `jokers`), mais pas le doser.
 | --- | --- | --- | --- |
 | `fifty` — Moitié-moitié | sûreté | deux mauvaises réponses masquées chez soi | `_joker`, message privé `joker_hidden` |
 | `double` — Double ou rien | risque | question juste = **2** bonnes réponses, fausse = **−1** | `_score_question` |
-| `scramble` — Brouillage | agression | 3 s de réponses mélangées et sans lettre chez la cible | `_joker`, message privé `joker_scrambled` |
+| `steal` — Braquage | agression | si la cible trouve et pas le voleur, sa bonne réponse change de camp | `_resolve_steals`, seconde passe du décompte |
+| `shield` — Bouclier | parade | annule les jokers subis sur la question, l'assaillant perdant le sien | `_resolve_steals`, avant tout transfert |
 
-Trois règles de conception expliquent ce choix, et pas un autre :
+Quatre règles de conception expliquent ces choix, et pas d'autres :
 
 - **Aucun joker ne donne de points.** Le rang se joue au nombre de bonnes réponses ; un joker
   « points doublés » ne pourrait faire passer devant personne. Les trois agissent donc sur
@@ -73,9 +85,30 @@ Trois règles de conception expliquent ce choix, et pas un autre :
 - **Aucun joker ne touche au chrono.** `run()` révèle pour tout le monde au même instant :
   un « +10 s » individuel obligerait les autres à patienter devant un écran mort. Le temps
   est le seul paramètre commun de la question, il reste intouchable.
-- **Un joker se refuse plutôt qu'il ne se gâche.** Après validation, sur soi-même, sur une
-  cible qui a déjà répondu ou déjà éliminée : le serveur renvoie une `error` et le joker
-  reste en main.
+- **Un joker se refuse plutôt qu'il ne se gâche.** Sur soi-même, sur une cible éliminée, ou
+  après validation pour les deux jokers qui doivent la précéder : le serveur renvoie une
+  `error` et le joker reste en main.
+- **Un joker d'agression ne doit pas dépendre du moment où on le joue.** C'est la leçon du
+  brouillage, remplacé le 20/08/2026 : il agissait sur l'écran de la cible, donc il fallait
+  le poser **avant** qu'elle réponde. En duel l'adversaire répond en quelques secondes, et le
+  joker devenait injouable — au point de passer pour cassé. Le braquage se résout au décompte
+  (`_resolve_steals`), donc il se joue à n'importe quel instant de la question, y compris
+  après avoir validé sa propre réponse et sur quelqu'un qui a déjà répondu.
+
+**Le bouclier est la seule exception à « tout le monde voit qui dépense quoi »** (20/08/2026). Il
+n'est ni diffusé à la table ni visible dans les `jokers` publics tant que la question dure : annoncé,
+il ne serait qu'un panneau « ne m'attaquez pas », l'assaillant s'abstiendrait et n'y perdrait rien —
+alors que toute sa valeur tient au fait que l'attaque parte quand même. Son porteur reçoit un
+`joker_used` privé **et** une liste de joueurs privée, sans quoi il verrait son propre bouclier
+encore en main et pourrait le rejouer. La table l'apprend au reveal, où `broadcast_players()`
+resynchronise tout le monde. Posé pour rien, il est perdu : c'est un pari sur le moment où l'on va
+être visé.
+
+Le braquage ne se déclenche que si **la cible a trouvé et pas le voleur** — sinon le joker est
+perdu. C'est un pari à l'envers : on parie que l'autre sait et que soi non. Deux voleurs peuvent
+viser la même victime ; chacun lui prend une bonne réponse, sans jamais la faire passer sous zéro.
+Le décompte se fait donc en **deux passes** : la première établit qui a trouvé quoi, la seconde
+seulement transfère, puisqu'un braquage a besoin de connaître le résultat des deux joueurs.
 
 Le malus du `double` **n'est pas plafonné à zéro** : sinon parier dès la première question
 serait gratuit et il n'y aurait plus de pari. Un total de bonnes réponses peut donc être
