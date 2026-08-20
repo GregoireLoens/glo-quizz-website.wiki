@@ -2,12 +2,15 @@
 
 Le catalogue est **en lecture seule** : plus aucun quiz n'entre par l'API. Les deux scripts d'import sont le seul chemin d'écriture dans `quizzes` et `questions`.
 
-## État (base de dev, 06/08/2026)
+## État (base de dev, 20/08/2026)
 
 | Propriétaire | Quiz | Questions | Provenance |
 | --- | --- | --- | --- |
-| **OpenQuizzDB** | 246 | 7 393 | corpus libre FR, CC BY-SA |
+| **OpenQuizzDB** | 207 | 6 224 | corpus libre FR, CC BY-SA |
 | **Midi Quizz** | 34 | 1 288 | contenu maison fourni par glo |
+
+14 catégories. La chute par rapport au 06/08 (246 quiz / 7 393 questions côté OpenQuizzDB) vient du
+retrait de la catégorie **People**, décidé le 20/08/2026 — voir plus bas.
 
 Le **compte propriétaire porte l'attribution** : partout où l'auteur d'un quiz s'affiche, la provenance se lit. C'est la raison d'être de ces deux comptes distincts.
 
@@ -58,6 +61,25 @@ Cas réel : les questions Pokémon maison ont été ajoutées au quiz « Pokemon
 6. En prod : **sauvegarder la base avant** (`VACUUM INTO`), importer, vérifier le catalogue.
 
 Une catégorie qui n'existe pas dans `config.CATEGORIES` doit y être ajoutée d'abord — elle apparaît alors dans les filtres de l'accueil et dans la restriction de thèmes des modes Aléatoire et Survie.
+
+## Retirer une catégorie
+
+Sortir une catégorie de `config.CATEGORIES` ne suffit pas : les quiz restent en base et continuent
+de sortir dans `GET /api/quizzes`, dans le Mix aléatoire et en Survie. Le retrait tient en trois gestes :
+
+1. Retirer l'entrée de `config.CATEGORIES` — le filtre d'accueil et `_clean_categories()` (moteur de
+   jeu) l'écartent aussitôt, y compris dans une sélection de thèmes enregistrée avant le retrait.
+2. Retirer ses entrées du `MANIFEST` de l'importeur concerné, sans quoi le prochain import la
+   ressuscite.
+3. L'inscrire dans `db.RETIRED_CATEGORIES` : `_purge_retired_categories()` supprime ses quiz **à
+   chaque démarrage** (voir [[Modele-de-donnees]]). C'est ce qui met une base déjà déployée à jour
+   sans intervention manuelle sur le VPS.
+
+Les questions partent en cascade ; les parties déjà jouées survivent avec un `quiz_id` à NULL, donc
+sans perte d'historique ni d'Elo. **L'opération est irréversible côté base** — elle se rejoue en
+remettant les entrées au manifeste et en relançant l'import, les JSON sources n'étant jamais touchés.
+
+Fait une fois à ce jour : **People**, 39 quiz et 1 169 questions, le 20/08/2026 (décision glo).
 
 ## Licence et crédit
 

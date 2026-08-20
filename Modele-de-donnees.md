@@ -43,6 +43,12 @@ if "elo" not in _columns(conn, "users"):
 
 La migration de l'avatar (06/08/2026) va un cran plus loin que l'`ALTER TABLE` : elle **repasse sur les comptes existants** pour leur poser la couleur dérivée de leur pseudo, sans quoi toute la base serait restée sur le défaut `citron` et les salons monochromes.
 
+`_migrate()` ne fait pas que greffer des colonnes : il finit par `_purge_retired_categories()`, qui
+supprime les quiz des catégories sorties de `config.CATEGORIES` (`db.RETIRED_CATEGORIES`, « People »
+depuis le 20/08/2026). Les questions suivent en cascade, les parties déjà jouées restent avec un
+`quiz_id` à NULL. C'est un `DELETE` idempotent, rejoué à chaque démarrage : une base de prod se met
+d'elle-même au niveau du code, sans intervention sur le VPS. Voir [[Corpus-de-questions]].
+
 C'est le **seul** mécanisme de migration du projet : pas d'Alembic, pas de fichiers numérotés. Ajouter la colonne dans `schema.sql` **et** dans `_migrate()` — le premier sert aux bases neuves, le second aux bases existantes.
 
 Il n'y a pas de descente de version : une migration se pense comme irréversible, d'où la sauvegarde manuelle avant toute opération sensible en prod (voir [[Deploiement-et-exploitation]]).

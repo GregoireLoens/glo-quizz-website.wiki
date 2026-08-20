@@ -95,6 +95,20 @@ La couronne déborde de **25 % du diamètre de chaque côté** : c'est la place 
 
 `wreath={false}` existe toujours pour couper la couronne, mais plus aucun appel ne s'en sert.
 
+### L'Elo de tout le monde en fin de partie (20/08/2026)
+
+`Podium` accepte un slot facultatif `elo: { rating, delta } | null` par joueur, rendu sous les points :
+le rating d'après-partie en `text-muted-soft`, puis une pastille `EloDelta`. Une marche qui porte l'Elo
+**s'allonge** (206 / 156 / 120 px au lieu de 172 / 130 / 100) pour que le chiffre de rang garde sa place
+— la colonne ne fait que 110 px sur mobile, l'information s'empile, elle ne s'aligne pas.
+
+`EloDelta` gagne deux axes : la taille `sm` (`h-6`, 13 px) et `unit={false}`, qui coupe le suffixe
+« Elo » de la pastille. Sur le podium la ligne juste au-dessus dit déjà « 1 024 Elo » ; répéter l'unité
+dans la pastille en ferait un doublon dans 110 px de large. Partout ailleurs (`md`, `lg`) l'unité reste.
+
+Le reste du classement passe par `LeaderboardRow` sans changement de contrat : l'Elo s'ajoute à la
+`meta` fournie par l'appelant, la pastille de delta était déjà là.
+
 D'où vient le `rank` : du classement de la liste affichée (podium, fin de partie) ou, hors classement, du top 3 général de `leadersStore` — c'est ce qui met une couronne sur le meilleur joueur jusque dans un salon.
 
 > **Les tokens `--color-av-*` vivent dans un bloc `@theme static` à part.** Ils ne sont jamais employés par une classe utilitaire — la couleur d'un joueur se lit à l'exécution, en `var()` dans un style inline — et Tailwind v4 n'émet que les variables de `@theme` qu'il voit utilisées. Sans `static`, elles disparaissent de la feuille compilée et **tous les avatars sortent transparents** (constaté à l'implémentation).

@@ -39,7 +39,11 @@ Le regroupement des ex æquo se fait dans `elo.group_by_ties()`, appelé via `_e
 
 ## Application en fin de partie
 
-`_apply_elo(conn)` est appelé **dans la même transaction** que l'insertion des `game_players`, dont il complète les colonnes `elo_before` / `elo_delta`, et met à jour `users.elo` et `users.elo_games`. Les valeurs remontent ensuite au client dans le message `game_over`, ce qui permet au podium d'afficher la variation.
+`_apply_elo(conn)` est appelé **dans la même transaction** que l'insertion des `game_players`, dont il complète les colonnes `elo_before` / `elo_delta`, et met à jour `users.elo` et `users.elo_games`. Les valeurs remontent ensuite au client dans le message `game_over` — pour **tous** les joueurs du classement, pas seulement pour soi.
+
+Depuis le 20/08/2026 l'écran de fin de partie s'en sert pour tout le monde : chaque marche du podium porte le rating d'après-partie et sa variation, et les lignes suivantes le rappellent dans leur ligne secondaire (`8/10 bonnes réponses · 1 024 Elo`) à côté de la pastille de delta. On voit donc d'un coup d'œil qui monte et qui descend, et pas seulement son propre sort. Rendu détaillé dans [[Client-front]].
+
+Une partie non classée (solo) laisse `eloBefore` et `eloDelta` à `null` : l'écran n'affiche alors aucun Elo, seulement la mention « Partie solo — le classement Elo n'est pas impacté ».
 
 Garde-fou : si des comptes ont été supprimés entre-temps et qu'il reste moins de deux joueurs notables, la partie n'est pas classée.
 

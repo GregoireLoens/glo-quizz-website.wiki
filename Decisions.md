@@ -2,6 +2,28 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-20 — La catégorie People disparaît du site
+
+Les 39 quiz people du corpus OpenQuizzDB (1 169 questions) sont supprimés et la catégorie sort de
+`config.CATEGORIES`. **Pourquoi :** décision de glo sur le contenu — l'actualité des célébrités
+vieillit mal (la moitié de ces quiz datent de 2015-2018) et ne correspond pas à ce que le site veut
+proposer.
+
+**Comment :** manifeste d'import purgé pour empêcher la résurrection, et `db.RETIRED_CATEGORIES`
++ `_purge_retired_categories()` pour que la base de prod se nettoie au premier démarrage, sans
+opération manuelle sur le VPS. Les parties déjà jouées sur ces quiz sont conservées (`quiz_id` à
+NULL) : ni historique ni Elo n'est réécrit. Procédure généralisée dans [[Corpus-de-questions]].
+
+## 2026-08-20 — L'Elo de tous les joueurs sur l'écran de fin de partie
+
+Le podium n'affichait la variation d'Elo que pour soi ; les autres joueurs n'avaient que leurs points.
+Le serveur envoyait pourtant déjà `eloBefore` / `eloDelta` pour tout le classement — c'était un manque
+d'affichage, pas de protocole.
+
+**Décision de glo :** montrer le rating d'après-partie **et** sa variation pour chaque joueur, podium
+comme lignes suivantes, pour qu'on voie qui monte et qui descend. Rendu dans [[Client-front]], règles
+de calcul inchangées ([[Classement-Elo]]).
+
 ## 2026-08-06 — Les lauriers se voient partout, seuil du système écarté
 
 Le design system ne dessine la couronne de laurier qu'à partir de **44 px** : en dessous, les feuilles se referment en bouillie et l'anneau de médaille est censé porter seul le classement. **glo veut la couronne partout** — nav, carte quiz, ligne de classement comprises.
