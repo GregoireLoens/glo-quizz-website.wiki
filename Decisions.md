@@ -2,6 +2,31 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-20 — La vitrine panache les catégories, la recherche non
+
+« Quizz populaires » triait sur `play_count` puis `created_at`. Tous les compteurs valant 0, c'était
+l'ordre d'import qui décidait : douze cartes « Jeux vidéo » en dev, six sur douze en prod.
+
+**Décision de glo :** la vitrine doit ressembler au catalogue. Le tri par défaut sort d'abord le
+meilleur de chaque catégorie, puis le deuxième de chaque — la popularité départage à l'intérieur de
+chaque tour, donc rien n'est perdu quand les compteurs se rempliront. **Une recherche garde l'ancien
+ordre** : on y attend le plus joué en premier, pas un panachage. Détail dans [[API-REST]].
+
+Corollaire : la carte n'affiche plus « 0 partie ». Un zéro sur chaque carte d'un catalogue neuf
+n'informe de rien et fait vide.
+
+## 2026-08-20 — Une page de profil, parce que l'historique existait déjà
+
+`game_players` stocke le score, le rang, `elo_before` et `elo_delta` de **chaque** partie depuis la
+mise en service, et rien ne le relisait en dehors de l'agrégat de période du classement. On gagnait
+un Elo sans pouvoir le consulter nulle part.
+
+**Décision de glo :** une page `/me` — rating, rang général, statistiques, courbe de progression et
+dernières parties. Aucune écriture nouvelle, aucun changement de schéma : uniquement de la lecture.
+Deux règles arbitrées au passage : **finir premier d'une partie solo n'est pas une victoire** (même
+règle que l'Elo), et un quiz absent (`quiz_id` à NULL) reçoit un libellé neutre plutôt qu'une
+supposition — rien en base ne distingue un Mix aléatoire, une Survie et un quiz retiré du catalogue.
+
 ## 2026-08-20 — La catégorie People disparaît du site
 
 Les 39 quiz people du corpus OpenQuizzDB (1 169 questions) sont supprimés et la catégorie sort de

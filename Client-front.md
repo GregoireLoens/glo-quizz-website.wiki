@@ -109,6 +109,74 @@ dans la pastille en ferait un doublon dans 110 px de large. Partout ailleurs (`m
 Le reste du classement passe par `LeaderboardRow` sans changement de contrat : l'Elo s'ajoute à la
 `meta` fournie par l'appelant, la pastille de delta était déjà là.
 
+### Écrans étroits : ce qui a été repris le 20/08/2026
+
+Trois défauts mesurés au navigateur à 390, 360 et 320 px, tous corrigés dans la même passe.
+
+**`LeaderboardRow` s'effondrait sous ~500 px.** Le budget réel à 390 px : 318 px de contenu, moins la
+pastille de rang (30), l'avatar (38), la colonne de valeur (74) et quatre `gap-6` (96) — il restait
+**80 px** pour le pseudo, la ligne secondaire *et* la pastille de delta, qui en occupe déjà 62. Le nom
+cassait en plein milieu. Sous `sm`, la valeur et le delta descendent donc sous le nom, et l'écart tombe
+à `gap-4` : 16 px suffisent au débordement de 9,5 px de la couronne de laurier.
+
+**Le bloc « code du salon » sortait de l'écran.** Aligné à droite sur une seule ligne non sécable, il
+s'étendait jusqu'à `right: 454px` sur un écran de 390 — soit 64 px hors champ, et 134 px à 320 px de
+large. Le `scrollWidth` restant égal à la fenêtre, le contenu n'était même pas atteignable au scroll :
+**le bouton « Partager » d'un salon multijoueur n'existait pas sur téléphone.** Le bloc prend désormais
+toute la largeur sous `sm`, ses actions passent à la ligne, et le code descend à 32 px.
+
+**La nav basse ne recouvre rien** : `index.css` réserve déjà la hauteur correspondante sous `md`
+(vérifié — le pied de l'accueil s'arrête à 771,5 px pour une nav qui commence à 772).
+
+### Raccourcis clavier en partie (20/08/2026)
+
+`KeyHint` était livré par le design system et n'était importé nulle part ; il n'existait aucun
+`keydown` dans le front. `PlayingView` écoute désormais : **A–D choisit une réponse, Entrée la valide.**
+
+- Les lettres passent par `event.key`, les chiffres 1–4 par `event.code` — sur un clavier français,
+  `key` ne rend un « 1 » qu'avec Shift, alors que `Digit1` est indépendant de la disposition.
+- L'écouteur relit l'état via `getState()`, comme la validation automatique : il n'est branché qu'une
+  fois et ne se rebranche pas à chaque sélection.
+- Il rend la main dès qu'une saisie a le focus (`INPUT`, `TEXTAREA`, `SELECT`, `contentEditable`) ou
+  qu'un modificateur est enfoncé, et ne fait rien hors phase `question`, une fois la réponse verrouillée,
+  ou pour un joueur éliminé en Survie.
+- Les badges ne s'affichent qu'à partir de `lg` : ils n'ont aucun sens sur un écran tactile.
+
+**Un seul chemin d'envoi.** Bouton « Valider », touche Entrée et validation automatique passent tous
+par le même `submit()`, gardé par un `useRef` qui retient le `questionStartedAt` déjà envoyé. Sans ça,
+cliquer le bouton puis appuyer sur Entrée envoyait deux fois : `locked` n'arrive qu'avec l'`answer_ack`
+du serveur, et le navigateur active de son côté le bouton qui a le focus. Le serveur refusait bien le
+doublon (`already_answered`), mais mieux vaut ne pas l'émettre. Le repère est l'horodatage et non
+l'index, pour qu'un `play_again` reparte à l'index 0 sans buter sur un index déjà marqué.
+
+### `/me` — profil et historique (20/08/2026)
+
+Route sous `RequireAuth`, atteinte depuis « Mon profil » dans le menu du profil de la nav. Elle
+n'est pas une des trois sections de la nav basse, qui reste malgré tout affichée : la masquer
+enfermerait le joueur sur un écran sans autre sortie que le logo.
+
+`EloSparkline` est le seul graphique du site. Série unique, donc **pas de légende** — le titre de la
+carte nomme la donnée. Trait de 2 px en citron, rating de départ en filet discret, et une bande de
+survol par point qui porte son `<title>`. Les valeurs sont écrites avec les jetons de texte (`cream`,
+`muted-deep`), **jamais en citron** : la couleur porte la ligne, pas les chiffres. L'historique juste
+en dessous tient lieu de vue tabulaire, et la courbe n'apparaît qu'à partir de deux parties classées —
+une droite entre deux points n'apprend rien que la pastille de delta ne dise déjà.
+
+Deux choix imposés par les écrans étroits, après une première version illisible à 390 px :
+
+- **Les étiquettes sont en HTML, pas dans le SVG.** Dedans, elles étaient mises à l'échelle avec le
+  tracé et devenaient minuscules sur téléphone.
+- **Le SVG ne porte que la géométrie**, étirée librement (`preserveAspectRatio="none"`, viewBox
+  `0 0 100 100`) avec un trait qui, lui, ne s'étire pas (`vectorEffect="non-scaling-stroke"` — il
+  conserve aussi le pas des tirets). Le repère de fin est un élément HTML positionné : un `<circle>`
+  serait devenu une ellipse sous cet étirement.
+
+Les rangs s'écrivent avec `formatRank` (`1er`, puis `2e`, `3e`…) — pas de féminin, un rang qualifie
+toujours une place, jamais une personne.
+
+La carte d'accueil ne dit plus « 0 partie » : le compteur n'apparaît qu'une fois la première partie
+jouée, un zéro sur chaque carte d'un catalogue neuf n'informant de rien.
+
 D'où vient le `rank` : du classement de la liste affichée (podium, fin de partie) ou, hors classement, du top 3 général de `leadersStore` — c'est ce qui met une couronne sur le meilleur joueur jusque dans un salon.
 
 > **Les tokens `--color-av-*` vivent dans un bloc `@theme static` à part.** Ils ne sont jamais employés par une classe utilitaire — la couleur d'un joueur se lit à l'exécution, en `var()` dans un style inline — et Tailwind v4 n'émet que les variables de `@theme` qu'il voit utilisées. Sans `static`, elles disparaissent de la feuille compilée et **tous les avatars sortent transparents** (constaté à l'implémentation).

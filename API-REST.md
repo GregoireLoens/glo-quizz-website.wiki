@@ -30,8 +30,12 @@ Un utilisateur est toujours servi sous la forme `{id, username, avatarColor, ava
 
 | Méthode | Chemin | Détail |
 | --- | --- | --- |
-| `GET` | `/api/categories` | Les 15 catégories de `config.CATEGORIES`, dans l'ordre d'affichage. |
+| `GET` | `/api/categories` | Les 14 catégories de `config.CATEGORIES`, dans l'ordre d'affichage. |
 | `GET` | `/api/quizzes` | Catalogue public. Paramètres : `category`, `search` (LIKE échappé — `%` et `_` neutralisés), `sort` (`popular` par défaut, ou `recent`), `limit` (1–50, défaut 12). |
+
+**`sort=popular` sans recherche panache les catégories** (depuis le 20/08/2026) : une fonction de fenêtrage numérote les quiz par popularité *à l'intérieur de chaque catégorie* (`rank_in_category`), et le tri sort d'abord le meilleur de chaque catégorie, puis le deuxième de chaque, etc. Sans ça, `play_count` valant 0 partout sur un catalogue neuf, `created_at` tranchait seul et l'accueil n'affichait que la dernière catégorie importée. La popularité reste respectée : à l'intérieur d'un même tour, le plus joué passe devant.
+
+Deux exceptions volontaires : une **recherche** garde l'ordre « le plus joué d'abord » (panacher mélangerait les catégories au milieu des résultats), et un **filtre par catégorie** rend le panachage inopérant par construction — la fonction de fenêtrage s'applique après le `WHERE`, la partition ne contient alors qu'une catégorie.
 
 Ce que renvoie un résumé de quiz : `id`, `title`, `emoji`, `category`, `questionCount`, `playCount`, `author {id, username, avatarColor, avatarSymbol}`. **Jamais les questions, jamais `correctIndex`.**
 
@@ -47,6 +51,27 @@ Deux requêtes distinctes, et c'est volontaire :
 Chaque entrée porte `rank`, `userId`, `username`, `avatarColor`, `avatarSymbol`, `elo`, `eloDelta`, `gamesPlayed`.
 
 La réponse porte `entries` (tronquée à `limit`) et `me` : la ligne du demandeur **avec son vrai rang**, calculée avant troncature, `null` s'il n'est pas connecté ou n'a jamais joué de partie classée.
+
+## `profile` — `server/app/routers/profile.py`
+
+`GET /api/me?limit=20` — profil du joueur connecté (401 sans token). Ajouté le 20/08/2026 : `game_players` conservait le détail de chaque partie depuis toujours sans que rien ne le relise en dehors de l'agrégat de période du classement.
+
+```json
+{
+  "elo": 1024, "eloGames": 12,
+  "rank": 3, "rankedPlayers": 42,
+  "stats": { "games": 15, "wins": 4, "ratedGames": 12, "correctCount": 88, "questionCount": 150 },
+  "games": [ { "gameId": 91, "finishedAt": "…", "quizTitle": "Volcans", "quizEmoji": "🌋",
+               "rank": 1, "playerCount": 4, "score": 3817, "correctCount": 8,
+               "questionCount": 10, "eloBefore": 1000, "eloDelta": 24 } ]
+}
+```
+
+Trois règles à connaître :
+
+- **`rank` est `null` tant qu'aucune partie classée n'a été jouée**, et suit exactement l'ordre du classement « depuis toujours » : à rating égal, celui qui a joué le moins de parties classées passe devant.
+- **Finir premier d'une partie solo n'est pas une victoire** — `wins` exige au moins un adversaire, même règle que l'Elo (voir [[Classement-Elo]]).
+- **`quizTitle` est `null`** sur un Mix aléatoire, une partie en Survie, ou une partie dont le quiz a depuis été retiré du catalogue (`games.quiz_id` passe alors à NULL). Rien en base ne permet de distinguer ces trois cas : le client affiche un libellé neutre plutôt que d'inventer.
 
 ## `games` — `server/app/routers/games.py`
 
