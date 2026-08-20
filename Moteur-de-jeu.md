@@ -52,6 +52,36 @@ Réponse instantanée : 1000 points. Réponse au buzzer : le plancher, 250 (`con
 
 > **Les points ne classent pas.** Voir [[Classement-Elo]] : le rang se joue d'abord au nombre de bonnes réponses ; la vitesse ne départage que les ex æquo.
 
+## Les jokers (20/08/2026)
+
+Trois jokers par joueur et par partie, **un de chaque**, remis à neuf à chaque manche
+(`PlayerState.reset_for_game`). Pas de capital durable : le stock reste symétrique, ce qui
+permet à une partie avec jokers d'être **classée** comme les autres. L'hôte peut couper le
+système (réglage `jokers`), mais pas le doser.
+
+| Joker | Axe | Effet | Arbitré par |
+| --- | --- | --- | --- |
+| `fifty` — Moitié-moitié | sûreté | deux mauvaises réponses masquées chez soi | `_joker`, message privé `joker_hidden` |
+| `double` — Double ou rien | risque | question juste = **2** bonnes réponses, fausse = **−1** | `_score_question` |
+| `scramble` — Brouillage | agression | 3 s de réponses mélangées et sans lettre chez la cible | `_joker`, message privé `joker_scrambled` |
+
+Trois règles de conception expliquent ce choix, et pas un autre :
+
+- **Aucun joker ne donne de points.** Le rang se joue au nombre de bonnes réponses ; un joker
+  « points doublés » ne pourrait faire passer devant personne. Les trois agissent donc sur
+  `correct_count` ou sur la capacité d'un adversaire à trouver la bonne réponse.
+- **Aucun joker ne touche au chrono.** `run()` révèle pour tout le monde au même instant :
+  un « +10 s » individuel obligerait les autres à patienter devant un écran mort. Le temps
+  est le seul paramètre commun de la question, il reste intouchable.
+- **Un joker se refuse plutôt qu'il ne se gâche.** Après validation, sur soi-même, sur une
+  cible qui a déjà répondu ou déjà éliminée : le serveur renvoie une `error` et le joker
+  reste en main.
+
+Le malus du `double` **n'est pas plafonné à zéro** : sinon parier dès la première question
+serait gratuit et il n'y aurait plus de pari. Un total de bonnes réponses peut donc être
+négatif — c'est assumé, et c'est ce que le podium affiche. En Survie, un pari perdu coûte
+**deux vies** (`config.JOKER_DOUBLE_LIVES_COST`) au lieu d'une, sans jamais descendre sous zéro.
+
 ## Les trois modes
 
 ### Classique
@@ -103,4 +133,5 @@ Les sockets sont fermées en 4005 et la partie non terminée passe en `abandoned
 | `questionCount` | 5, 10, 15, 20 | 10 |
 | `timePerQuestion` | 15, 30, 60 s | 30 |
 | `quizId` / `randomMix` / `survival` | exclusifs | aucun quiz choisi |
-| `categories` | sous-ensemble des 15 catégories, ou `null` | `null` (tous) |
+| `categories` | sous-ensemble des 14 catégories, ou `null` | `null` (tous) |
+| `jokers` | `true` / `false` | `true` |

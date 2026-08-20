@@ -53,6 +53,21 @@ C'est le **seul** mécanisme de migration du projet : pas d'Alembic, pas de fich
 
 Il n'y a pas de descente de version : une migration se pense comme irréversible, d'où la sauvegarde manuelle avant toute opération sensible en prod (voir [[Deploiement-et-exploitation]]).
 
+## Un `game_players.user_id` peut ne pointer sur personne
+
+Une suppression de compte en production a été faite le 20/08/2026 en **conservant les lignes
+`game_players`**, donc en laissant leur `user_id` orphelin (arbitrage de glo ; l'anonymisation du
+compte avait été recommandée et écartée). C'est possible parce que `PRAGMA foreign_keys` est un
+réglage *par connexion* : le coupler le temps d'une transaction suffit, rien ne revalide les
+contraintes ensuite.
+
+**Conséquence à connaître avant d'écrire une requête** : les jointures internes sur `users`
+(classement, historique de profil) écartent ces lignes d'elles-mêmes et restent justes. En revanche
+une **jointure externe** afficherait un joueur sans nom, et un `COUNT(*)` sur `game_players` les
+compte toujours — ce qui est d'ailleurs voulu pour le nombre de joueurs d'une partie passée. La base
+n'est donc pas cohérente au sens strict des clés étrangères, et `PRAGMA foreign_key_check` le
+signalerait.
+
 ## Connexion
 
 `db.connect()` ouvre avec `timeout=10`, `check_same_thread=False` et `row_factory = sqlite3.Row` (accès par nom de colonne), et active `PRAGMA foreign_keys = ON` — les cascades ne fonctionnent pas sans. Le mode WAL est posé une fois, dans `init_db()`.

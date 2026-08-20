@@ -16,7 +16,7 @@ Point d'entrée unique : **`/ws/game/{code}`** (`server/app/game/ws.py`). Les ty
 
 Une nouvelle socket du même utilisateur **remplace** l'ancienne : l'ancienne est fermée avec le code **4000**, que le client ignore volontairement (il ne tente pas de se reconnecter — c'est un autre onglet qui a pris la main).
 
-À chaque (re)connexion, le serveur renvoie un `joined` complet : phase, joueurs, réglages, question courante avec son `elapsed`, réponse déjà donnée, classement final le cas échéant. **Un F5 en pleine partie reprend donc exactement où on en était**, timer resynchronisé.
+À chaque (re)connexion, le serveur renvoie un `joined` complet : phase, joueurs, réglages, question courante avec son `elapsed`, réponse déjà donnée, classement final le cas échéant, et `jokerState` — les réponses écartées par un moitié-moitié, le pari en cours, les secondes de brouillage restantes. **Un F5 en pleine partie reprend donc exactement où on en était**, timer resynchronisé et joker payé non perdu.
 
 Côté client (`lib/ws.ts`), la reconnexion automatique est en backoff exponentiel 500 ms → 5 s. Les codes 4001, 4003, 4004 et 4005 sont **fatals** : pas de nouvelle tentative, le store passe en `ended` avec la raison.
 
@@ -41,14 +41,23 @@ Côté client (`lib/ws.ts`), la reconnexion automatique est en backoff exponenti
 | `question` | début de question | `index`, `total`, `text`, `answers[4]`, `theme`, `duration` |
 | `answer_ack` | réponse enregistrée (au seul répondant) | `questionIndex` |
 | `player_answered` | quelqu'un a répondu | `playerId` — **pas** la réponse |
-| `reveal` | fin de question | `correctIndex`, `results[]`, `ranking[]` |
+| `reveal` | fin de question | `correctIndex`, `results[]` (avec `doubled`), `ranking[]` |
 | `game_over` | fin de partie | `durationSec`, `questionsPlayed`, `ranking[]` avec Elo |
 | `lobby_reset` | « Rejouer » | `players[]`, `settings`, `hostId` |
+| `joker_hidden` | **privé** — moitié-moitié joué | `questionIndex`, `hidden[2]` |
+| `joker_scrambled` | **privé** — reçu par la cible d'un brouillage | `questionIndex`, `seconds`, `fromId` |
+| `joker_used` | diffusé — un joker vient d'être joué | `playerId`, `kind`, `targetId` (null hors brouillage) |
 | `error` | refus ou incident | `code`, `message` (français, affichable tel quel) |
 
-Un joueur (`players[]`) porte `id`, `username`, `avatarColor`, `avatarSymbol`, `ready`, `connected`, `score`, `correctCount`, `lives`, `answered` ; une ligne de `ranking[]` porte `rank`, `playerId`, `username`, `avatarColor`, `avatarSymbol`, `score`, `correctCount`, `lives`, plus `eloBefore`/`eloDelta` sur le classement final. L'avatar est **relu en base à chaque (re)connexion** (`handle_join`) : un changement pendant une partie en cours ne se voit qu'à la socket suivante.
+Un joueur (`players[]`) porte `id`, `username`, `avatarColor`, `avatarSymbol`, `ready`, `connected`, `score`, `correctCount`, `lives`, `answered`, `jokers[]` (ceux qui lui restent — **publics**, savoir ce qu'il reste aux autres fait partie de la stratégie) ; une ligne de `ranking[]` porte `rank`, `playerId`, `username`, `avatarColor`, `avatarSymbol`, `score`, `correctCount`, `lives`, plus `eloBefore`/`eloDelta` sur le classement final. L'avatar est **relu en base à chaque (re)connexion** (`handle_join`) : un changement pendant une partie en cours ne se voit qu'à la socket suivante.
 
 **`correctIndex` n'apparaît que dans `reveal`.** C'est l'invariant anti-triche : ni `question`, ni le snapshot `joined`, ni aucun payload REST ne le portent avant.
+
+**Le moitié-moitié ne l'affaiblit pas** : `joker_hidden` nomme **deux mauvaises** réponses, tirées au sort par le serveur parmi les trois fausses. Savoir que deux réponses sont fausses ne dit pas laquelle est juste — il en reste deux. Le tirage se fait serveur, le client n'a jamais de quoi le refaire.
+
+`reveal` porte en plus `doubled` par joueur : sans lui, un joueur qui perd une bonne réponse sur un pari raté serait incompréhensible pour les autres.
+
+Le `ranking[]` de `reveal` est envoyé depuis la mise en service ; il n'était affiché nulle part jusqu'au 20/08/2026, où il est devenu le classement entre deux questions (voir [[Client-front]]). Aucune évolution de protocole n'a été nécessaire — c'était un manque d'affichage.
 
 De même, `player_answered` ne dit **que** qui a répondu — la réponse elle-même reste serveur jusqu'au reveal.
 
@@ -58,9 +67,10 @@ De même, `player_answered` ne dit **que** qui a répondu — la réponse elle-m
 | --- | --- | --- |
 | `auth` | tous | premier message obligatoire |
 | `ready` | tous | bascule le témoin « prêt » (lobby uniquement) |
-| `update_settings` | **hôte** | `questionCount`, `timePerQuestion`, `quizId`, `randomMix`, `survival`, `categories` |
+| `update_settings` | **hôte** | `questionCount`, `timePerQuestion`, `quizId`, `randomMix`, `survival`, `categories`, `jokers` |
 | `start` | **hôte** | lance la partie |
 | `answer` | tous | `questionIndex` + `answerIndex` (0–3) |
+| `joker` | tous | `kind` (`fifty` \| `double` \| `scramble`) + `targetId` pour le brouillage |
 | `play_again` | **hôte** | repasse le salon en lobby, nouvelle ligne `games` |
 | `leave` | tous | fermeture 4002 |
 

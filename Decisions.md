@@ -2,6 +2,70 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-20 — On reste sur SQLite, pas de PostgreSQL
+
+Question posée par glo en prévision de la croissance du site : passer sur un conteneur PostgreSQL
+sur Coolify, en gardant la sauvegarde vers R2. **Écarté après mesure**, et c'est une décision, pas
+un report.
+
+**Les chiffres :** la base fait **1,5 Mo**, dont l'essentiel est le corpus statique (241 quiz,
+7 512 questions). Les écritures n'ont lieu qu'en fin de partie (`_persist_results`) : une ligne
+`games` et une par joueur, de l'ordre du kilo-octet. À 100 parties par jour, 36 Mo par an ; à 1 000
+par jour, 360 Mo. SQLite est très loin de la gêne.
+
+**La raison de fond :** on quitte SQLite quand plusieurs processus écrivent en concurrence, ou quand
+plusieurs instances partagent la base. Ce projet ne peut pas être dans ce cas — un seul worker
+uvicorn, état des parties en mémoire (décision du 21/07). **Le principal argument pour PostgreSQL
+est neutralisé par un choix déjà tranché.**
+
+**Ce qui cédera vraiment en grossissant, et que PostgreSQL ne règle pas :** le worker unique qui
+porte toutes les WebSockets *et* l'API, et le fait qu'un déploiement tue les parties en cours
+(message `game_interrupted`).
+
+**Ce que ça aurait coûté :** 13 fichiers touchent la base, 69 `execute()`, 183 placeholders, 27
+références `sqlite3.*`, 10 `lastrowid`. Surtout, deux points structurants — `_migrate()` est bâti
+sur `PRAGMA table_info` et c'est le seul mécanisme de migration du projet, et la sauvegarde R2
+passerait d'un fichier unique et cohérent (`VACUUM INTO`) à un `pg_dump` avec répétition de
+restauration à faire. La sauvegarde deviendrait **plus fragile, pas équivalente**.
+
+**Ce qui rouvrirait le sujet :** vouloir plusieurs instances de l'app (pour déployer sans couper les
+parties), ou interroger les données depuis l'extérieur (analytics). Dans le premier cas, PostgreSQL
+serait la *conséquence* du vrai chantier — sortir l'état des parties de la mémoire — et pas la cause.
+
+## 2026-08-20 — Trois jokers, un de chaque, pour donner de la stratégie aux parties
+
+glo voulait « un vrai côté stratégie et compétitif entre joueurs ». Trois exemplaires du même joker
+ne poseraient que la question « quand » ; **un de chaque** pose « lequel, quand, et contre qui » —
+même coût de développement, bien plus de profondeur. D'où le triangle sûreté / risque / agression :
+🎯 Moitié-moitié, 🎲 Double ou rien, 💥 Brouillage. Détail dans [[Moteur-de-jeu]].
+
+**Arbitrages de glo :**
+
+- **On doit pouvoir jouer avec et sans** — réglage de salon, `true` par défaut.
+- **Le joker d'agression est retenu**, malgré le risque qu'il fasse râler.
+- **Un pari perdu coûte deux vies en Survie**, pas une.
+- **Une partie avec jokers est une partie classée.** Pas d'exception pour l'Elo : le stock est
+  identique pour tout le monde et remis à neuf à chaque manche, donc la symétrie tient.
+- **Les règles vivent sur une page consultable**, ouverte dans un nouvel onglet par défaut, avec un
+  résumé de l'effet au survol dans la partie.
+
+**Trois contraintes ont dessiné les jokers autant que l'envie :**
+
+1. *Le classement se joue aux bonnes réponses, pas aux points* (décision du 28/07). Un joker
+   « points doublés » n'aurait aucun poids : il ne peut pas faire passer devant quelqu'un qui a
+   réussi une question de plus. Les trois jokers agissent donc sur `correct_count`, ou sur la
+   capacité d'un adversaire à trouver la bonne réponse.
+2. *La boucle `run()` révèle pour tout le monde au même instant.* Un joker de temps individuel
+   obligerait les autres joueurs à patienter devant un écran mort — écarté d'office.
+3. *`correct_index` ne sort jamais avant le reveal.* Le moitié-moitié est donc calculé serveur et
+   ne nomme que **deux mauvaises** réponses : savoir que deux réponses sont fausses ne dit pas
+   laquelle est juste.
+
+**Point tranché en cours de route :** le malus du Double ou rien **n'est pas plafonné à zéro**. Avec
+un plancher, parier dès la première question serait gratuit et la stratégie dominante serait de le
+dépenser immédiatement — ce qui supprimerait la décision. Un total de bonnes réponses peut donc être
+négatif, et le podium l'affiche tel quel.
+
 ## 2026-08-20 — La vitrine panache les catégories, la recherche non
 
 « Quizz populaires » triait sur `play_count` puis `created_at`. Tous les compteurs valant 0, c'était

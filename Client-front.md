@@ -174,6 +174,57 @@ Deux choix imposés par les écrans étroits, après une première version illis
 Les rangs s'écrivent avec `formatRank` (`1er`, puis `2e`, `3e`…) — pas de féminin, un rang qualifie
 toujours une place, jamais une personne.
 
+### Les jokers (20/08/2026)
+
+`lib/jokers.ts` est la **source unique** : libellé long et court, emoji, effet en une ligne, détail,
+risque et jeton de couleur. La barre de jeu, l'infobulle et la page de règles lisent tous ce tableau,
+donc un libellé ne peut pas diverger d'un écran à l'autre.
+
+- **`JokerBar`** — trois pilules de 44 px de haut. Un joker dépensé reste affiché, éteint : savoir ce
+  qu'on a déjà brûlé fait partie de la lecture de la partie. Le brouillage ouvre un sélecteur de
+  cible qui ne propose que des joueurs que le serveur acceptera (connectés, sans réponse validée,
+  vivants en Survie). Sous `sm`, les libellés passent au format court (`short`) pour que les trois
+  boutons tiennent sur une ligne à 390 px — mesuré à 90 + 95 + 103 px.
+- **`Tooltip`** — absent du design system, il en reprend les fondations (surface `ink`, filet `line`,
+  aucune ombre). **Piloté par un état React, pas par `group-hover`** : deux utilitaires de `display`
+  qui s'opposent se départagent à l'ordre du CSS généré, ce qui avait déjà fait apparaître les deux
+  logos de la nav en même temps. Un état explicite ne dépend de rien, couvre le focus clavier, et se
+  teste. L'infobulle ne porte jamais une information indispensable — le survol n'existe pas au
+  tactile, le détail vit sur `/jokers`.
+- **Réponses écartées** — la carte reste en place, vidée (« — écartée — »), plutôt que retirée : un
+  trou dans la grille déplacerait les autres réponses en pleine lecture.
+- **Brouillage subi** — l'ordre d'affichage est permuté et mémorisé pour la durée de l'effet (le
+  re-mélanger à chaque rendu rendrait les cartes incliquables), les lettres deviennent `?`, un
+  bandeau corail dit ce qui se passe, et les **raccourcis clavier de sélection sont coupés** avec
+  leurs badges — ils contourneraient l'effet, et les annoncer promettrait ce qui ne marche pas.
+- **Bandeau du dernier joker joué** — sans lui, un écran qui se mélange tout seul passe pour un bug.
+
+`/jokers` est une page **publique et indexable** : c'est du contenu de jeu, pas du compte. Elle
+s'ouvre dans un onglet à part (`target="_blank"`, `rel="noopener noreferrer"`) depuis le salon, pour
+qu'on puisse lire les règles sans quitter une partie en cours.
+
+### Le classement entre les questions (20/08/2026)
+
+`RoundStandings` s'affiche pendant le reveal, **à la place de la barre de jokers** : elle n'a plus
+d'usage une fois la réponse tombée, et c'est le moment où l'on lit sa position — donc où l'on décide
+s'il faudra dépenser un joker à la question suivante. Sans lui, le système de jokers se jouait à
+l'aveugle.
+
+Le serveur envoyait ce classement dans **chaque** `reveal` depuis la mise en service ; rien ne le
+lisait. Il n'y a donc eu aucune évolution de protocole, et rien n'est recalculé côté client : l'ordre
+vient de `_rank_key`, bonnes réponses d'abord.
+
+Les places gagnées ou perdues viennent de `previousRanking`, dans le store. **Il se remplit à
+l'arrivée du message `question`, pas à celle du `reveal`** : le cas `question` vide `reveal`, si bien
+qu'au reveal suivant il n'y aurait plus rien à sauvegarder — c'est exactement le bug qui a fait
+afficher zéro flèche sur une partie entière, alors que les rangs bougeaient à l'écran. Une
+reconnexion repart sans historique : pas de flèches au premier reveal qui suit, plutôt qu'un
+mouvement inventé.
+
+Au-delà de cinq joueurs la liste est coupée, mais **la ligne du joueur est toujours conservée** : sa
+propre position est la seule qui serve à décider. Un saut de rang entre deux lignes non contiguës
+est marqué par une respiration verticale.
+
 La carte d'accueil ne dit plus « 0 partie » : le compteur n'apparaît qu'une fois la première partie
 jouée, un zéro sur chaque carte d'un catalogue neuf n'informant de rien.
 
