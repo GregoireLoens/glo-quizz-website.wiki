@@ -196,8 +196,17 @@ donc un libellé ne peut pas diverger d'un écran à l'autre.
   n'existe pas au tactile, le détail vit sur `/jokers`.
 - **Réponses écartées** — la carte reste en place, vidée (« — écartée — »), plutôt que retirée : un
   trou dans la grille déplacerait les autres réponses en pleine lecture.
-- **Bandeau du dernier joker joué**, et **annonce du braquage au reveal** des deux côtés : sans un mot
-  à l'écran, une bonne réponse qui change de camp au décompte serait incompréhensible.
+- **Les annonces de joker ont un emplacement réservé** (21/08/2026). Le bandeau « X joue tel joker »
+  était inséré dans le flux au-dessus du minuteur : tout l'écran sautait de 50 px pile quand quelqu'un
+  jouait — en pleine lecture de la question. La fente de 36 px existe désormais dès le début de la
+  question, vide, et se remplit sans rien déplacer ; elle porte aussi les refus de joker (prioritaires,
+  cliquables), qui décalaient la barre et le bouton « Valider ». Même logique pour le moitié-moitié :
+  une carte écartée garde son texte d'origine **invisible** sous le « — écartée — », sans quoi une
+  réponse sur deux lignes rétrécirait la carte et ferait bouger la grille. Stabilité vérifiée au
+  pixel (question, cartes, « Valider ») chez le joueur et chez l'adversaire, pour un joker joué, un
+  moitié-moitié et un refus.
+- **Annonce du braquage au reveal** des deux côtés : sans un mot à l'écran, une bonne réponse qui
+  change de camp au décompte serait incompréhensible.
 - **Les refus de joker s'affichent** (20/08/2026). `errorMsg` n'était rendu que dans `LobbyView` : un
   joker refusé en pleine partie ne disait **rien**, le clic restait sans effet et le joker paraissait
   cassé. Le bandeau précise que le joker n'a pas été dépensé.
