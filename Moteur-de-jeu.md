@@ -104,11 +104,26 @@ encore en main et pourrait le rejouer. La table l'apprend au reveal, où `broadc
 resynchronise tout le monde. Posé pour rien, il est perdu : c'est un pari sur le moment où l'on va
 être visé.
 
-Le braquage ne se déclenche que si **la cible a trouvé et pas le voleur** — sinon le joker est
-perdu. C'est un pari à l'envers : on parie que l'autre sait et que soi non. Deux voleurs peuvent
-viser la même victime ; chacun lui prend une bonne réponse, sans jamais la faire passer sous zéro.
-Le décompte se fait donc en **deux passes** : la première établit qui a trouvé quoi, la seconde
+Le braquage ne se déclenche que si **la cible tient une bonne réponse et pas le voleur** — sinon le
+joker est perdu, et le reveal le dit (`stealMissed` : cible sans butin, ou voleur qui avait trouvé
+lui-même). C'est un pari à l'envers : on parie que l'autre sait et que soi non. Deux voleurs peuvent
+viser la même victime « juste » ; chacun lui prend une bonne réponse, sans jamais la faire passer
+sous zéro. Le décompte se fait en **deux passes** : la première établit qui a trouvé quoi, la seconde
 seulement transfère, puisqu'un braquage a besoin de connaître le résultat des deux joueurs.
+
+Deux arbitrages de glo (21/08/2026), après retours de terrain :
+
+- **Le butin se braque.** « Tenir une bonne réponse », c'est avoir répondu juste **ou** avoir
+  soi-même réussi son braquage : A braque B qui braque C → la bonne réponse de C finit chez A, en
+  chaîne. La résolution boucle jusqu'à stabilité ; pas de cycle possible, on ne vole qu'en ayant
+  faux soi-même, et un joueur qui a faux ne tient un butin qu'après un vol réussi. Un butin ne se
+  prend qu'une fois — seule une victime qui a *répondu* juste peut nourrir plusieurs voleurs.
+- **En Survie, un braquage qui aboutit sauve la vie de la mauvaise réponse.** Le joker exige d'avoir
+  faux, et avoir faux coûte un cœur : sans ce refund il se punissait lui-même (« il enlève des cœurs
+  quoi qu'il arrive »). On finit la question une bonne réponse en main, donc la vie est sauve — y
+  compris en ressuscitant d'une élimination du même tour. Le surcoût d'un pari Double perdu reste
+  dû (le pari portait sur *sa* réponse), et un braqueur revolé garde son refund : son vol a abouti.
+
 
 Le malus du `double` **n'est pas plafonné à zéro** : sinon parier dès la première question
 serait gratuit et il n'y aurait plus de pari. Un total de bonnes réponses peut donc être

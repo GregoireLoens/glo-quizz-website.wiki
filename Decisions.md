@@ -2,6 +2,29 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-21 — Braquage : la vie est sauve si le vol aboutit, et le butin se braque
+
+Retour des premières vraies parties : « le braquage enlève des cœurs quoi qu'il arrive », et le cas
+du braqueur braqué n'était pas arbitré. Reproduits tous les deux avant correction — et aucun n'était
+un bug du transfert.
+
+**Le problème des cœurs était structurel** : le braquage ne paie que si on a répondu faux, et une
+mauvaise réponse coûte un cœur en Survie. Chaque braquage coûtait donc une vie, succès compris — le
+joker se punissait lui-même. **Arbitrage de glo : un braquage qui aboutit sauve la vie de la mauvaise
+réponse** (on finit la question une bonne réponse en main), résurrection comprise si l'élimination
+datait du même tour. Le surcoût d'un pari Double perdu reste dû. Écarté : rembourser aussi le pari
+(combo quasi sans risque), et le statu quo (joker mort-né en Survie).
+
+**Le braqueur braqué : arbitrage « le butin se braque ».** A braque B qui braque C → la bonne
+réponse file au dernier voleur, en chaîne. Écarté : « une réponse volée ne se revole pas » (B
+repartait avec un butin que A avait explicitement tenté de prendre — illisible à la table) et
+l'interdiction de viser un braqueur (protégeait paradoxalement l'attaquant). Pas de boucle possible :
+on ne vole qu'en ayant faux soi-même.
+
+**Au passage, un vrai manque d'affichage** : un braquage qui ne se déclenchait pas ne disait rien —
+c'est ce silence qui faisait conclure au joker cassé. Le reveal annonce désormais toujours le sort du
+braquage (`stealMissed`). Détail dans [[Moteur-de-jeu]].
+
 ## 2026-08-20 — Un quatrième joker : le bouclier, et il est secret
 
 Demande de glo : « le tour où on l'active, les jokers joués sur nous s'annulent, mais la personne qui
