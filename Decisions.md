@@ -2,6 +2,17 @@
 
 Journal des arbitrages, avec leur date et leur raison. **Une décision inscrite ici ne se re-litige pas** sans que glo revienne dessus : elle a déjà été pesée. Toute nouvelle décision produit ou technique s'ajoute en tête.
 
+## 2026-08-22 — Une suppression de compte emporte ses lignes de parties
+
+La suppression du 20/08 avait laissé les lignes `game_players` orphelines (choix de glo, contre la
+recommandation d'anonymiser). **Constat 48 h plus tard** : SQLite recycle les ids (`INTEGER PRIMARY
+KEY` sans `AUTOINCREMENT`), un nouveau compte a hérité de l'id supprimé et **adopté tout
+l'historique orphelin** dans son profil — 26 parties affichées, 3 réelles.
+
+**Nouvel arbitrage de glo, appliqué à la seconde suppression : compte ET lignes supprimés.** Parties
+des autres joueurs conservées, coquilles vides supprimées, `host_id` réaffecté à un joueur restant,
+`foreign_key_check` à zéro violation en sortie. Détail et procédure dans [[Modele-de-donnees]].
+
 ## 2026-08-21 — Braquage : la vie est sauve si le vol aboutit, et le butin se braque
 
 Retour des premières vraies parties : « le braquage enlève des cœurs quoi qu'il arrive », et le cas

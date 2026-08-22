@@ -53,20 +53,23 @@ C'est le **seul** mécanisme de migration du projet : pas d'Alembic, pas de fich
 
 Il n'y a pas de descente de version : une migration se pense comme irréversible, d'où la sauvegarde manuelle avant toute opération sensible en prod (voir [[Deploiement-et-exploitation]]).
 
-## Un `game_players.user_id` peut ne pointer sur personne
+## Supprimer un compte : jamais de lignes orphelines (leçon du 22/08/2026)
 
-Une suppression de compte en production a été faite le 20/08/2026 en **conservant les lignes
-`game_players`**, donc en laissant leur `user_id` orphelin (arbitrage de glo ; l'anonymisation du
-compte avait été recommandée et écartée). C'est possible parce que `PRAGMA foreign_keys` est un
-réglage *par connexion* : le coupler le temps d'une transaction suffit, rien ne revalide les
-contraintes ensuite.
+Une première suppression de compte (20/08) avait **conservé les lignes `game_players`** du joueur,
+orphelines — possible parce que `PRAGMA foreign_keys` est un réglage *par connexion*. **Ce choix
+s'est retourné contre nous en 48 heures** : `users.id` est un `INTEGER PRIMARY KEY` sans
+`AUTOINCREMENT`, SQLite **recycle** donc le plus grand id libre, et le compte suivant a hérité de
+l'id supprimé — et avec lui de **tout l'historique orphelin** dans son profil `/me` (26 parties
+affichées, 3 réelles).
 
-**Conséquence à connaître avant d'écrire une requête** : les jointures internes sur `users`
-(classement, historique de profil) écartent ces lignes d'elles-mêmes et restent justes. En revanche
-une **jointure externe** afficherait un joueur sans nom, et un `COUNT(*)` sur `game_players` les
-compte toujours — ce qui est d'ailleurs voulu pour le nombre de joueurs d'une partie passée. La base
-n'est donc pas cohérente au sens strict des clés étrangères, et `PRAGMA foreign_key_check` le
-signalerait.
+Règle depuis le 22/08 (arbitrage glo, deuxième suppression) : **une suppression emporte le compte et
+ses lignes `game_players`**. Les parties où d'autres ont joué restent ; une partie hébergée qui n'a
+plus aucun joueur est supprimée ; un `games.host_id` qui pointerait sur le compte disparu est
+réaffecté à un joueur restant de la partie — `host_id` d'une partie finie n'est lu par aucune
+logique. À l'issue, `PRAGMA foreign_key_check` doit rendre **zéro violation**.
+
+L'alternative propre reste l'anonymisation (pseudo neutre, hash invalidé, `elo_games` à 0) : l'id
+reste occupé, rien n'est orphelin, et l'historique des autres joueurs est intégralement préservé.
 
 ## Connexion
 
