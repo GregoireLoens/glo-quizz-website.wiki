@@ -86,7 +86,7 @@ Quatre règles de conception expliquent ces choix, et pas d'autres :
   un « +10 s » individuel obligerait les autres à patienter devant un écran mort. Le temps
   est le seul paramètre commun de la question, il reste intouchable.
 - **Un joker se refuse plutôt qu'il ne se gâche.** Sur soi-même, sur une cible éliminée, ou
-  après validation pour les deux jokers qui doivent la précéder : le serveur renvoie une
+  après validation pour les trois jokers qui doivent la précéder : le serveur renvoie une
   `error` et le joker reste en main.
 - **Un joker d'agression ne doit pas dépendre du moment où on le joue.** C'est la leçon du
   brouillage, remplacé le 20/08/2026 : il agissait sur l'écran de la cible, donc il fallait
