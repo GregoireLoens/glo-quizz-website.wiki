@@ -35,7 +35,7 @@ Détail utile : `questionStartedAt` est reconstitué à la reconnexion à partir
 
 ## Client WebSocket — `lib/ws.ts`
 
-Singleton `gameSocket`. Reconnexion automatique en backoff 500 ms → 5 s, sauf sur les codes fatals (4001, 4003, 4004, 4005) et sur 4000, ignoré volontairement (socket remplacée par un autre onglet). Le token est envoyé en **premier message**, jamais dans l'URL. Voir [[Protocole-WebSocket]].
+Singleton `gameSocket`. Reconnexion automatique en backoff 500 ms → 5 s, sauf sur les codes fatals (4001, 4003, 4004, 4005). Un heartbeat serveur `ping` toutes les 10 s réarme le watchdog ; **25 s sans aucun message** forcent la fermeture puis la reconnexion, ce qui récupère le snapshot `joined` même si le navigateur n'a jamais reçu `onclose`. Le code 4000 (socket remplacée par un autre onglet) n'entraîne pas de reprise automatique — elle créerait une boucle — mais un écran explicite permet de **Reprendre la main**. Le token est envoyé en **premier message**, jamais dans l'URL. Voir [[Protocole-WebSocket]].
 
 ## Client REST — `lib/api.ts`
 

@@ -14,17 +14,23 @@ Point d'entrée unique : **`/ws/game/{code}`** (`server/app/game/ws.py`). Les ty
 
 ## Reconnexion
 
-Une nouvelle socket du même utilisateur **remplace** l'ancienne : l'ancienne est fermée avec le code **4000**, que le client ignore volontairement (il ne tente pas de se reconnecter — c'est un autre onglet qui a pris la main).
+Une nouvelle socket du même utilisateur **remplace** l'ancienne : l'ancienne est fermée avec le code **4000**. Elle ne se reconnecte pas automatiquement — deux onglets se voleraient la socket en boucle — mais affiche désormais « Ce salon est ouvert sur un autre écran » avec l'action manuelle **Reprendre la main**.
 
 À chaque (re)connexion, le serveur renvoie un `joined` complet : phase, joueurs, réglages, question courante avec son `elapsed`, réponse déjà donnée, classement final le cas échéant, et `jokerState` — les réponses écartées par un moitié-moitié, le pari en cours, le braquage armé et sur qui, le bouclier posé. **Un F5 en pleine partie reprend donc exactement où on en était**, timer resynchronisé et joker payé non perdu.
 
 Côté client (`lib/ws.ts`), la reconnexion automatique est en backoff exponentiel 500 ms → 5 s. Les codes 4001, 4003, 4004 et 4005 sont **fatals** : pas de nouvelle tentative, le store passe en `ended` avec la raison.
 
+### Connexions mortes silencieusement (25/08/2026)
+
+Le serveur envoie un heartbeat applicatif `{"type":"ping"}` toutes les **10 s** sur chaque socket authentifiée. Le watchdog client est réarmé par **tout** message reçu ; après **25 s** de silence, il ferme lui-même la socket et emprunte le chemin de reconnexion normal. C'est nécessaire car les pings protocole d'uvicorn ne sont pas visibles du JavaScript : une socket half-open pouvait rester affichée « ouverte » côté navigateur et rater la première question sans déclencher `onclose`.
+
+Un échec de `send_text` n'est plus ignoré : le joueur correspondant est marqué `connected: false`, la table reçoit un nouveau `players`, la socket est fermée en **1011** et le client réessaie. La comparaison `p.ws is ws` empêche une erreur tardive de l'ancienne socket d'écraser une reconnexion plus récente.
+
 ## Codes de fermeture applicatifs
 
 | Code | Sens | Le client réessaie ? |
 | --- | --- | --- |
-| 4000 | socket remplacée par une connexion plus récente | non (silencieux) |
+| 4000 | socket remplacée par une connexion plus récente | non — écran explicite + reprise manuelle |
 | 4001 | token invalide ou expiré | non |
 | 4002 | départ volontaire (message `leave`) | non |
 | 4003 | partie déjà commencée — arrivée trop tard | non |
@@ -36,6 +42,7 @@ Côté client (`lib/ws.ts`), la reconnexion automatique est en backoff exponenti
 | Type | Quand | Charge utile |
 | --- | --- | --- |
 | `joined` | à chaque (re)connexion | `you {id}`, `state` (snapshot complet) |
+| `ping` | toutes les 10 s après authentification | aucune — heartbeat visible du watchdog JavaScript |
 | `players` | arrivée, départ, prêt, réponse | `players[]`, `hostId` |
 | `settings_updated` | l'hôte change un réglage | `settings` complet |
 | `question` | début de question | `index`, `total`, `text`, `answers[4]`, `theme`, `duration` — **personnalisé** |
